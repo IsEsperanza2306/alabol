@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bastión Manual de Marca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion, hushed and formal: a brand book for a heavy-truck dealer that must feel solid and premium
+   IDEA   the side of a brand-new box truck: graphite steel panels, rivet lines, one red safety stripe
+   PICTURE full-bleed dusk scene with the Bastión truck in livery, the brand applied to the real thing
+   COLOUR grafito ground at night, hueso by day; acero support; rojo Bastión as the single sharp accent
+   TYPE   Archivo expanded 800 for display (wide like lettering on a trailer) + Inter Tight for text
+   LAYOUT hero scene with title in the sky corner; then bands: nombre, logo, color, tipografía, aplicaciones, fotografía */
+:root{color-scheme:light dark;--bg:light-dark(#EDEAE4,#0F1316);--ink:light-dark(#121619,#ECE9E3);--soft:light-dark(#4A535A,#A9B1B7);--line:light-dark(#CFCAC1,#2A3237);--panel:light-dark(#F6F4F0,#171C20);--red:#A8261D;--graf:#121619;--acero:#2C343A;--tit:#8D969D;--hueso:#EDEAE4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter Tight",Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Arial Black",sans-serif;font-stretch:118%;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,44px)}
+h3{font-size:19px;font-stretch:110%;letter-spacing:0}
+p{margin:0 0 12px;max-width:64ch}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.lede{color:var(--soft);font-size:17px;margin-top:14px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--graf) 94%,transparent);backdrop-filter:blur(8px);color:var(--hueso);padding:10px max(5vw,16px);display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+nav .brand{display:flex;align-items:center;gap:10px;font:800 17px/1 Archivo,sans-serif;font-stretch:125%;letter-spacing:.12em;color:var(--hueso);text-decoration:none}
+nav .links{display:flex;gap:18px;overflow-x:auto;margin-left:auto}
+nav .links a{color:#C9CED2;text-decoration:none;font-size:14px;white-space:nowrap;padding:10px 0}
+nav .links a:hover,nav .links a:focus-visible{color:#fff}
+.hero{position:relative;background:var(--graf);color:var(--hueso);min-height:min(86svh,760px);display:grid;overflow:hidden}
+.hero svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.hero .copy{position:relative;padding:clamp(28px,5vw,64px) max(5vw,16px);align-self:start;max-width:640px}
+.hero h1{font-size:clamp(44px,8vw,104px);font-stretch:125%;letter-spacing:.02em}
+.hero p{color:#C9CED2;font-size:clamp(17px,1.6vw,20px);margin-top:18px;max-width:34ch}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,5vw,72px);align-items:start}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:22px}
+.card p{color:var(--soft);margin:8px 0 0}
+.big-name{font:800 clamp(40px,7vw,88px)/1 Archivo,sans-serif;font-stretch:125%;letter-spacing:.06em}
+.meaning{display:grid;gap:14px;margin-top:22px}
+.meaning div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding-top:12px}
+.meaning b{font-weight:600}
+.logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26em),1fr));gap:16px;margin-top:28px}
+.plate{border-radius:4px;display:grid;place-items:center;padding:clamp(28px,5vw,56px) 20px;min-height:240px;position:relative}
+.plate small{position:absolute;left:16px;bottom:12px;font-size:13px;opacity:.75}
+.plate svg{width:100%;max-width:440px;height:auto}
+.p-light{background:#fff;color:#121619;border:1px solid var(--line)}
+.p-dark{background:var(--graf);color:var(--hueso)}
+.p-red{background:var(--red);color:#fff}
+.p-steel{background:var(--acero);color:var(--hueso)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:16px;margin-top:20px}
+.rules div{border-top:2px solid var(--ink);padding-top:10px}
+.rules p{color:var(--soft);font-size:15px;margin-top:6px}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:28px;border-radius:4px;overflow:hidden}
+.sw div{padding:18px 16px 16px;min-height:230px;display:flex;flex-direction:column;justify-content:flex-end;font-size:14px;line-height:1.45}
+.sw b{font:800 18px/1.15 Archivo,sans-serif;font-stretch:110%;margin-bottom:6px}
+.sw span{opacity:.85;white-space:nowrap}
+.ratio{display:flex;height:22px;margin-top:16px;border-radius:3px;overflow:hidden}
+.ratio i{display:block}
+.type{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-top:28px}
+.spec{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:clamp(20px,3vw,36px)}
+.spec .a{font:800 clamp(56px,9vw,120px)/.95 Archivo,sans-serif;font-stretch:125%}
+.spec .chars{font-size:18px;color:var(--soft);margin-top:14px;overflow-wrap:anywhere}
+.scale{display:grid;gap:10px;margin-top:18px}
+.scale div{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:baseline;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.scale small{color:var(--soft);font-size:13px}
+.apps{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:28px}
+.apps>figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.apps figcaption{font-size:14px;color:var(--soft)}
+.a-web{grid-column:span 12}.a-card{grid-column:span 7}.a-post{grid-column:span 5}
+.browser{border-radius:6px;overflow:hidden;background:var(--graf);box-shadow:0 1px 0 var(--line)}
+.browser .bar{display:flex;gap:6px;padding:10px 12px;background:#1E252A}
+.browser .bar i{width:10px;height:10px;border-radius:50%;background:#3A444B}
+.browser .bar span{margin-left:10px;font-size:13px;color:#8D969D}
+.site{position:relative;color:var(--hueso);aspect-ratio:16/7;min-height:260px}
+.site svg{position:absolute;inset:0;width:100%;height:100%}
+.site .nav{position:relative;display:flex;justify-content:space-between;align-items:center;padding:16px 22px;font-size:13px;color:#C9CED2;gap:12px;flex-wrap:wrap}
+.site .h{position:relative;padding:4% 22px;max-width:520px}
+.site .h b{display:block;font:800 clamp(20px,3.4vw,40px)/1.05 Archivo,sans-serif;font-stretch:120%;color:#fff}
+.btn{display:inline-block;margin-top:14px;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:11px 18px;border-radius:2px}
+.biz{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:14px}
+.bc{aspect-ratio:1.75;border-radius:4px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;font-size:13px;line-height:1.4}
+.bc-f{background:var(--graf);color:var(--hueso);align-items:center;justify-content:center;position:relative}
+.bc-f::after{content:"";position:absolute;left:0;right:0;bottom:14%;height:2px;background:var(--red)}
+.bc-b{background:#fff;color:#121619;border:1px solid var(--line)}
+.bc-b strong{font:800 16px/1.1 Archivo,sans-serif;font-stretch:115%}
+.post{aspect-ratio:1;background:var(--acero);color:#fff;border-radius:4px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.post b{font:800 clamp(22px,2.6vw,30px)/1.05 Archivo,sans-serif;font-stretch:118%;position:relative}
+.post .stripe{position:absolute;left:0;right:0;top:58%;height:3px;background:var(--red)}
+.photo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26em),1fr));gap:16px;margin-top:28px}
+.pr{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.pr code{font:14px/1.55 ui-monospace,Menlo,monospace;color:var(--soft);display:block;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.pr button{align-self:start;min-height:44px;padding:0 16px;font:600 14px "Inter Tight",sans-serif;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:2px;cursor:pointer}
+.pr button:hover{background:var(--ink);color:var(--bg)}
+.pr button:focus-visible,nav a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.note{font-size:14px;color:var(--soft);margin-top:18px}
+footer{background:var(--graf);color:#A9B1B7;font-size:14px}
+footer .in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+@media(max-width:900px){.split,.type{grid-template-columns:minmax(0,1fr)}.a-card,.a-post{grid-column:span 12}}
+@media(max-width:600px){.sw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sw div{min-height:150px}.sw div:first-child{grid-column:span 2}nav .links{margin-left:0;width:100%}.hero{min-height:620px}.meaning div{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.lamp{animation:glow 4s ease-in-out infinite alternate}@keyframes glow{from{opacity:.55}to{opacity:1}}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="iso" viewBox="0 0 120 132">
+      <path d="M24 2H96L118 24V88L60 130L2 88V24Z" fill="#121619"/>
+      <path d="M27 9H93L111 27V85L60 121.5L9 85V27Z" fill="none" stroke="#A8261D" stroke-width="2.4"/>
+      <g fill="#EDEAE4"><rect x="34" y="30" width="12" height="62"/>
+      <path d="M50 30H74C84 30 90 36 90 44.5 90 53 84 58 76 58.5H50V50H74C77.5 50 79 47.8 79 44.5 79 41.2 77.5 39 74 39H50Z"/>
+      <path d="M50 64H77C87.5 64 93 70.5 93 78 93 85.5 87.5 92 77 92H50V83H76C80 83 82 81 82 78 82 75 80 73 76 73H50Z"/></g>
+      <rect x="42" y="100" width="36" height="3" fill="#A8261D"/>
+    </symbol>
+    <symbol id="lockup" viewBox="0 0 560 132">
+      <use href="#iso" width="120" height="132"/>
+      <text x="146" y="80" font-family="Archivo,Arial Black,sans-serif" font-weight="800" font-stretch="125%" font-size="58" letter-spacing="10" fill="currentColor">BASTIÓN</text>
+      <rect x="148" y="94" width="40" height="2.5" fill="#A8261D"/>
+      <text x="200" y="100" font-family="Inter Tight,Inter,sans-serif" font-weight="600" font-size="13" letter-spacing="5" fill="currentColor" opacity=".72">CAMIONES · CARROCERÍAS</text>
+    </symbol>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1317"/><stop offset=".75" stop-color="#2A353E"/><stop offset="1" stop-color="#46515A"/></linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E363C"/><stop offset=".55" stop-color="#1A2025"/><stop offset="1" stop-color="#101418"/></linearGradient>
+    <linearGradient id="cab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1B2126"/><stop offset="1" stop-color="#2F383F"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6C7A85"/><stop offset="1" stop-color="#1F282F"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B3238"/><stop offset="1" stop-color="#111518"/></linearGradient>
+    <radialGradient id="beam" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#F3E7C9" stop-opacity=".55"/><stop offset="1" stop-color="#F3E7C9" stop-opacity="0"/></radialGradient>
+    <g id="wheel"><circle r="50" fill="#0A0D0F"/><circle r="31" fill="#3A434A"/><circle r="31" fill="none" stroke="#7E8890" stroke-width="2"/><circle r="11" fill="#121619"/><g fill="#5B666E"><circle cx="0" cy="-20" r="3"/><circle cx="19" cy="-6" r="3"/><circle cx="12" cy="16" r="3"/><circle cx="-12" cy="16" r="3"/><circle cx="-19" cy="-6" r="3"/></g></g>
+    <g id="truck">
+      <ellipse cx="610" cy="470" rx="540" ry="16" fill="#000" opacity=".45"/>
+      <rect x="150" y="400" width="880" height="16" fill="#0A0D0F"/>
+      <rect x="150" y="120" width="700" height="280" rx="4" fill="url(#box)"/>
+      <g stroke="#0B0E11" stroke-width="2" opacity=".8"><path d="M290 124V396M430 124V396M570 124V396M710 124V396"/></g>
+      <g fill="#59646C">
+        <path d="M150 128H850" stroke="#59646C" stroke-width="2"/>
+      </g>
+      <rect x="150" y="352" width="700" height="4" fill="#A8261D"/>
+      <use href="#lockup" x="200" y="190" width="520" height="122" style="color:#EDEAE4"/>
+      <path d="M858 166H950C990 166 1004 190 1012 222L1040 300V400H858Z" fill="url(#cab)"/>
+      <path d="M940 182H952C978 182 990 198 996 220L1012 270H940Z" fill="url(#glass)"/>
+      <rect x="872" y="182" width="56" height="88" rx="3" fill="url(#glass)" opacity=".85"/>
+      <rect x="858" y="352" width="182" height="4" fill="#A8261D"/>
+      <rect x="1028" y="330" width="16" height="22" rx="2" fill="#F3E7C9" class="lamp"/>
+      <path d="M1044 300 1200 230V430L1044 352Z" fill="url(#beam)" class="lamp"/>
+      <rect x="1010" y="372" width="34" height="30" fill="#0E1215"/>
+      <use href="#wheel" x="270" y="420"/><use href="#wheel" x="385" y="420"/><use href="#wheel" x="760" y="420"/><use href="#wheel" x="955" y="420"/>
+    </g>
+  </defs>
+</svg>
+
+<nav>
+  <a class="brand" href="#inicio"><svg width="26" height="29" aria-hidden="true"><use href="#iso"/></svg>BASTIÓN</a>
+  <div class="links"><a href="#nombre">Nombre</a><a href="#logo">Logotipo</a><a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#aplicaciones">Aplicaciones</a><a href="#fotografia">Fotografía</a></div>
+</nav>
+
+<header class="hero" id="inicio">
+  <svg class="scene" viewBox="0 0 1400 620" preserveAspectRatio="xMidYMax slice" aria-label="Camión Bastión con su rotulación al anochecer">
+    <rect width="1400" height="620" fill="url(#sky)"/>
+    <g fill="#1A2126"><rect x="0" y="330" width="420" height="210"/><rect x="420" y="380" width="300" height="160"/><rect x="1020" y="320" width="380" height="220"/></g>
+    <g fill="#222A30"><rect x="40" y="280" width="300" height="2"/><rect x="1010" y="300" width="360" height="2"/></g>
+    <rect x="0" y="540" width="1400" height="80" fill="url(#floor)"/>
+    <rect x="0" y="540" width="1400" height="1" fill="#5B666E" opacity=".6"/>
+    <g transform="translate(420 196) scale(.76)"><use href="#truck"/></g>
+  </svg>
+  <div class="copy">
+    <h1>Bastión</h1>
+    <p>Identidad para una empresa de camiones y carrocerías: sólida como el acero, sobria como una buena firma.</p>
+  </div>
+</header>
+
+<section class="band" id="nombre">
+  <div class="in split">
+    <div>
+      <h2>Un nombre que suena a fortaleza</h2>
+      <p class="lede">Un bastión es la parte más resistente de una muralla: lo que no cede. Es justo la promesa de quien vende el camión con el que otra empresa se gana la vida.</p>
+      <div class="big-name" style="margin-top:28px">BASTIÓN</div>
+      <p style="margin-top:10px;color:var(--soft)">Camiones · Carrocerías</p>
+    </div>
+    <div>
+      <div class="meaning">
+        <div><b>Solidez</b><span>Dos sílabas, consonantes duras (B, T). Se pronuncia igual en todo el mundo hispano y se recuerda a la primera.</span></div>
+        <div><b>Seguridad</b><span>Evoca protección y defensa sin caer en clichés de velocidad o fuego tan comunes en el sector.</span></div>
+        <div><b>Elegancia</b><span>Palabra culta, con acento propio. Funciona en un concesionario de lujo y en la puerta de un tractocamión.</span></div>
+        <div><b>Alcance</b><span>No limita a una marca de camión ni a un solo tipo de carrocería: crece con la empresa.</span></div>
+      </div>
+      <div class="cards">
+        <div class="card"><h3>Lema principal</h3><p>Construido para durar.</p></div>
+        <div class="card"><h3>Lemas de campaña</h3><p>Tu operación, en terreno firme. · Acero con palabra.</p></div>
+      </div>
+      <p class="note">Antes de registrarlo, verifica disponibilidad de marca (IMPI u oficina de tu país) y del dominio. Alternativas de respaldo: Férrea, Vértice Carga, Atalaya Camiones.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="logo" style="background:var(--panel)">
+  <div class="in">
+    <h2>Escudo, chasis y una línea roja</h2>
+    <p class="lede">El isotipo es un escudo octagonal: la silueta de un bastión visto desde arriba. Dentro, una B construida como un chasis: un larguero vertical y dos travesaños. Debajo, la línea roja de la defensa trasera, la señal de seguridad de todo camión.</p>
+    <div class="logos">
+      <div class="plate p-light"><svg viewBox="0 0 560 132" style="color:#121619"><use href="#lockup"/></svg><small>Principal, sobre claro</small></div>
+      <div class="plate p-dark"><svg viewBox="0 0 560 132" style="color:#EDEAE4"><use href="#lockup"/></svg><small>Principal, sobre grafito</small></div>
+      <div class="plate p-steel"><svg viewBox="0 0 120 132" style="max-width:120px"><use href="#iso"/></svg><small>Isotipo: favicon, redes, rines, uniformes</small></div>
+      <div class="plate p-red"><svg viewBox="0 0 560 132" style="color:#fff"><use href="#lockup"/></svg><small>Sobre rojo, solo en piezas de campaña</small></div>
+    </div>
+    <div class="rules">
+      <div><h3>Área de respeto</h3><p>Deja libre alrededor del logo el ancho del larguero de la B multiplicado por dos.</p></div>
+      <div><h3>Tamaño mínimo</h3><p>Logo completo: 32 mm impreso o 160 px en pantalla. Isotipo solo: 8 mm o 24 px.</p></div>
+      <div><h3>Lo que no se hace</h3><p>No estirar, no añadir sombras ni degradados, no cambiar el rojo de la línea, no rotar el escudo.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="color">
+  <div class="in">
+    <h2>Grafito, acero y un solo rojo</h2>
+    <p class="lede">La paleta sale del propio camión: pintura grafito, acero del chasis, titanio de los rines, hueso de los interiores premium. El rojo se reserva para lo que importa: la línea de seguridad, los botones y la llamada a la acción.</p>
+    <div class="sw" id="sw"></div>
+    <div class="ratio" id="ratio" aria-label="Proporción de uso de color"></div>
+    <p class="note">Proporción de uso recomendada: grafito 45 %, hueso 30 %, acero 15 %, titanio 7 %, rojo 3 %. CMYK aproximado; prueba de color con tu imprenta antes de rotular.</p>
+  </div>
+</section>
+
+<section class="band" id="tipografia" style="background:var(--panel)">
+  <div class="in">
+    <h2>Letra ancha, como rotulada en una caja seca</h2>
+    <p class="lede">Archivo en su ancho expandido da la presencia de las letras pintadas en un remolque. Inter Tight acompaña en textos, fichas técnicas y precios: legible, moderna y discreta. Ambas son gratuitas en Google Fonts.</p>
+    <div class="type">
+      <div class="spec"><div class="a">Aa</div><h3 style="margin-top:14px">Archivo Expanded · ExtraBold 800</h3><p class="chars">ABCDEFGHIJKLMNÑOPQRSTUVWXYZ 0123456789</p><p style="color:var(--soft)">Titulares, rotulación de unidades, señalética.</p></div>
+      <div class="spec">
+        <div class="a" style="font-family:'Inter Tight',sans-serif;font-stretch:100%;font-weight:600">Aa</div>
+        <h3 style="margin-top:14px">Inter Tight · 400 / 500 / 600</h3>
+        <div class="scale">
+          <div><small>Titular</small><span style="font:800 26px/1.1 Archivo,sans-serif;font-stretch:118%">Kenworth T680 2025</span></div>
+          <div><small>Texto</small><span>Carrocería de aluminio con piso antiderrapante.</span></div>
+          <div><small>Dato</small><span style="font-weight:600;font-variant-numeric:tabular-nums">$2,450,000 MXN · 450 HP</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="aplicaciones">
+  <div class="in">
+    <h2>La marca puesta a trabajar</h2>
+    <p class="lede">Muestras de cómo se ve Bastión en sus primeros puntos de contacto. Los modelos y precios son de ejemplo.</p>
+    <div class="apps">
+      <figure class="a-web">
+        <div class="browser">
+          <div class="bar"><i></i><i></i><i></i><span>bastioncamiones.mx</span></div>
+          <div class="site">
+            <svg viewBox="0 0 1400 620" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><rect width="1400" height="620" fill="url(#sky)"/><rect x="0" y="488" width="1400" height="132" fill="url(#floor)"/><use href="#truck" x="330" y="40"/></svg>
+            <div class="nav"><svg width="150" height="36" viewBox="0 0 560 132" style="color:#EDEAE4"><use href="#lockup"/></svg><span>Camiones · Carrocerías · Financiamiento · Servicio</span></div>
+            <div class="h"><b>Unidades que sostienen tu operación.</b><span class="btn">Agenda una visita</span></div>
+          </div>
+        </div>
+        <figcaption>Portada del sitio web: fondo grafito, una sola unidad protagonista y un único botón rojo.</figcaption>
+      </figure>
+      <figure class="a-card">
+        <div class="biz">
+          <div class="bc bc-f"><svg viewBox="0 0 560 132" style="width:88%;color:#EDEAE4"><use href="#lockup"/></svg></div>
+          <div class="bc bc-b"><div><strong>Mariana Treviño</strong><br>Asesora de flotillas</div><div>55 5555 0123<br>mariana@bastioncamiones.mx<br>Av. Industrial 450, Monterrey</div></div>
+        </div>
+        <figcaption>Tarjeta de presentación: frente grafito con línea roja, reverso blanco. Papel algodón 600 g, logo en hot stamping. Datos de ejemplo.</figcaption>
+      </figure>
+      <figure class="a-post">
+        <div class="post"><svg viewBox="0 0 120 132" width="44" height="48"><use href="#iso"/></svg><span class="stripe"></span><b>Carrocerías a la medida de tu carga.</b><span style="font-size:14px;color:#C9CED2;position:relative">Caja seca · Refrigerada · Plataforma</span></div>
+        <figcaption>Publicación para redes: acero de fondo, la franja roja cruza a la misma altura que en las unidades.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fotografia" style="background:var(--panel)">
+  <div class="in">
+    <h2>Fotografía: monumental, quieta, sin ruido</h2>
+    <p class="lede">Cámara baja para que la unidad se vea imponente, luz de hora azul o de estudio, superficies de concreto y acero, mucho espacio negativo para el texto. Nunca fondos saturados, humo de colores ni poses forzadas. Estos prompts están listos para Higgsfield (GPT Image 2.6, calidad media, 2K).</p>
+    <div class="photo" id="photo"></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="in">
+    <svg width="220" height="52" viewBox="0 0 560 132" style="color:#EDEAE4"><use href="#lockup"/></svg>
+    <span>Manual de identidad Bastión · versión 1.0 · diciembre 2026</span>
+  </div>
+</footer>
+
+<script>
+{
+  const colors=[
+    {n:'Grafito',hex:'#121619',rgb:'18 22 25',cmyk:'75 60 55 85',fg:'#EDEAE4',pct:45,use:'Fondos, carrocería, texto'},
+    {n:'Hueso',hex:'#EDEAE4',rgb:'237 234 228',cmyk:'5 5 8 0',fg:'#121619',pct:30,use:'Fondos claros, papelería'},
+    {n:'Acero',hex:'#2C343A',rgb:'44 52 58',cmyk:'72 55 48 50',fg:'#EDEAE4',pct:15,use:'Paneles, apoyo'},
+    {n:'Titanio',hex:'#8D969D',rgb:'141 150 157',cmyk:'45 32 30 5',fg:'#121619',pct:7,use:'Líneas, datos secundarios'},
+    {n:'Rojo Bastión',hex:'#A8261D',rgb:'168 38 29',cmyk:'15 95 100 10',fg:'#FFFFFF',pct:3,use:'Seguridad, acción'}
+  ];
+  document.getElementById('sw').innerHTML=colors.map(c=>`<div style="background:${c.hex};color:${c.fg}"><b>${c.n}</b><span>${c.hex}</span><span>RGB ${c.rgb}</span><span>CMYK ${c.cmyk}</span><span style="white-space:normal;margin-top:6px">${c.use}</span></div>`).join('');
+  document.getElementById('ratio').innerHTML=colors.map(c=>`<i style="width:${c.pct}%;background:${c.hex}" title="${c.n} ${c.pct}%"></i>`).join('');
+
+  const prompts=[
+    {t:'Portada: tractocamión al anochecer',p:'Editorial automotive photograph of a modern heavy-duty semi tractor truck, matte graphite-black paint with a single thin deep-red stripe along the lower side, three-quarter front view in front of minimalist raw concrete architecture at blue hour. Low camera angle, monumental, solid and safe. Soft warm rim light, wet concrete with subtle reflections, medium format, 35mm lens. Negative space on the left for a headline. No text, no logos, no badges.'},
+    {t:'Carrocería: detalle de manufactura',p:'Luxury studio product photograph of the rear corner of a brand-new aluminum dry-van truck body: precise rivet lines, stainless steel hinges and locking bars, satin graphite and brushed aluminum, one thin deep-red accent line. Charcoal seamless background, soft raking key light that reveals craftsmanship, styled like a fine watch advertisement. No text, no logos.'},
+    {t:'Showroom premium',p:'Architectural interior photograph of an ultra-premium truck dealership showroom: polished dark concrete floor, tall glass facade at dusk, warm indirect linear lighting, two modern heavy trucks in matte graphite displayed with generous space, steel and walnut details, quiet consultation lounge with leather chairs. Symmetrical, calm, trustworthy, Architectural Digest style. No people, no text, no logos.'},
+    {t:'Taller: solidez y oficio',p:'Cinematic photograph in a clean industrial truck-body fabrication workshop: a technician in a graphite work jacket and welding helmet welds a heavy steel chassis rail, bright warm sparks, the rest in deep shadow with orderly tools. Strength, craftsmanship, safety. Low-key light, charcoal tones with a touch of deep red, shallow depth of field. No text, no logos.'}
+  ];
+  const ph=document.getElementById('photo');
+  ph.innerHTML=prompts.map((x,i)=>`<div class="pr"><h3>${x.t}</h3><code id="pr${i}">${x.p}</code><button type="button" data-i="${i}">Copiar prompt</button></div>`).join('');
+  ph.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const txt=prompts[b.dataset.i].p;
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copiado';setTimeout(()=>b.textContent='Copiar prompt',1800)}).catch(()=>{b.textContent='Selecciona el texto y copia';});
+  });
+}
+</script>
+</body>
+</html>

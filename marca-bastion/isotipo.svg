@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 132" width="120" height="132">
+  <!-- Escudo-bastión: octágono alargado con base en punta -->
+  <path d="M24 2 H96 L118 24 V88 L60 130 L2 88 V24 Z" fill="#0E1114"/>
+  <path d="M27 9 H93 L111 27 V85 L60 121.5 L9 85 V27 Z" fill="none" stroke="#A8261D" stroke-width="2"/>
+  <!-- B construida con largueros de chasis -->
+  <g fill="#EEEAE3">
+    <rect x="34" y="30" width="12" height="62"/>
+    <path d="M50 30 H74 C84 30 90 36 90 44.5 C90 53 84 58 76 58.5 H50 V50 H74 C77.5 50 79 47.8 79 44.5 C79 41.2 77.5 39 74 39 H50 Z"/>
+    <path d="M50 64 H77 C87.5 64 93 70.5 93 78 C93 85.5 87.5 92 77 92 H50 V83 H76 C80 83 82 81 82 78 C82 75 80 73 76 73 H50 Z"/>
+  </g>
+  <rect x="42" y="100" width="36" height="3" fill="#A8261D"/>
+</svg>

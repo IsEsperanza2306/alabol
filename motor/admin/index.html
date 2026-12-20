@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Motor de ventas · Panel de control</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --ink:#14181f; --mut:#667085; --line:#e4e7ec;
+  --ac:#0b5fff; --ac-soft:#e8f0ff; --ok:#12805c; --ok-soft:#e3f6ee;
+  --warn:#b45309; --warn-soft:#fef3c7; --bad:#b42318; --bad-soft:#fde8e6; --r:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3{margin:0}
+button,select,input{font:inherit}
+.hide{display:none!important}
+header.top{background:#101828;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header.top h1{font-size:16px;font-weight:650}
+header.top .sp{flex:1}
+header.top .who{font-size:12px;opacity:.75}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover{background:#f2f4f7}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.pri:hover{background:#0a52dc}
+header.top .btn{background:transparent;color:#fff;border-color:#344054}
+header.top .btn:hover{background:#1d2939}
+nav.tabs{display:flex;gap:4px;padding:10px 16px 0;overflow-x:auto;background:var(--bg)}
+nav.tabs button{border:0;background:transparent;padding:9px 14px;border-radius:8px 8px 0 0;cursor:pointer;color:var(--mut);font-weight:600;white-space:nowrap}
+nav.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 -1px 0 var(--line) inset}
+main{padding:0 16px 40px;max-width:1280px;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:0 var(--r) var(--r) var(--r);padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.row .sp{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .n{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.kpi .l{color:var(--mut);font-size:12px}
+.kpi.warn .n{color:var(--warn)} .kpi.bad .n{color:var(--bad)} .kpi.ok .n{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+h2{font-size:15px;margin-bottom:10px}
+.bar{display:grid;grid-template-columns:130px 1fr 56px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.bar .t{height:18px;background:#eef1f6;border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--ac);border-radius:6px}
+.bar .v{text-align:right;color:var(--mut)}
+.bar .pc{color:var(--mut);font-size:11px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
+tr.click{cursor:pointer} tr.click:hover{background:#f9fafb}
+.tw{overflow-x:auto}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#eef1f6;color:#344054;white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)} .badge.ac{background:var(--ac-soft);color:var(--ac)}
+input[type=text],input[type=email],select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;max-width:100%}
+.mut{color:var(--mut)} .sm{font-size:12px}
+.login{max-width:380px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.login h1{font-size:20px;margin-bottom:4px}
+.login input{width:100%;margin:14px 0 10px}
+.msg{padding:9px 12px;border-radius:8px;font-size:13px;margin-top:10px}
+.msg.ok{background:var(--ok-soft);color:var(--ok)} .msg.bad{background:var(--bad-soft);color:var(--bad)}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 30px #0002;z-index:20;overflow-y:auto;padding:18px}
+.scrim{position:fixed;inset:0;background:#0006;z-index:15}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0 16px}
+.step{padding:5px 9px;border-radius:99px;font-size:12px;background:#eef1f6;color:#98a2b3;font-weight:600}
+.step.on{background:var(--ok-soft);color:var(--ok)}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:0 0 14px 16px}
+.tl li::before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:#98a2b3;border:2px solid #fff}
+.tl li.msg-in::before{background:var(--ok)} .tl li.msg-out::before{background:var(--ac)} .tl li.ev::before{background:#98a2b3}
+.tl li.tk::before{background:var(--warn)} .tl li.err::before{background:var(--bad)}
+.tl .when{font-size:11px;color:var(--mut)}
+.tl .bub{white-space:pre-wrap;word-break:break-word}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;font-size:13px}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<section id="vLogin" class="login hide">
+  <h1>Motor de ventas</h1>
+  <div class="mut">Panel de control · acceso para administradores</div>
+  <form id="fLogin">
+    <input type="email" id="email" placeholder="tu correo" autocomplete="email" required>
+    <button class="btn pri" style="width:100%" id="btnLogin">Enviarme el enlace de acceso</button>
+  </form>
+  <div id="loginMsg"></div>
+</section>
+
+<section id="vNoAccess" class="login hide">
+  <h1>Sin acceso</h1>
+  <p class="mut">Esta cuenta no es administradora del motor de ventas.</p>
+  <button class="btn" id="btnOut1">Salir</button>
+</section>
+
+<section id="vApp" class="hide">
+  <header class="top">
+    <h1>Motor de ventas · Panel de control</h1>
+    <span class="sp"></span>
+    <span class="who" id="who"></span>
+    <button class="btn" id="btnRefresh">Actualizar</button>
+    <button class="btn" id="btnOut2">Salir</button>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-t="resumen" class="on">Resumen</button>
+    <button data-t="leads">Leads</button>
+    <button data-t="asesores">Asesores</button>
+    <button data-t="envios">WhatsApp</button>
+  </nav>
+  <main>
+    <div class="panel" id="content"></div>
+  </main>
+</section>
+
+<div id="drawerHost"></div>
+<div id="toastHost"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL = 'https://rgnunjngtsgqgvplawfr.supabase.co';
+const SB_KEY = 'sb_publishable_G6asVlNL8PHZamCS6r1_lQ_VeV-wsL3'; // llave publicable: la seguridad la da RLS + login
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ = 'America/Mexico_City';
+const fDT = (d) => d ? new Date(d).toLocaleString('es-MX', { timeZone: TZ, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+const ago = (d) => {
+  if (!d) return '—';
+  const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000));
+  if (m < 60) return `${m} min`; if (m < 1440) return `${Math.round(m / 60)} h`; return `${Math.round(m / 1440)} d`;
+};
+const dur = (a, b) => {
+  if (!a || !b) return '—';
+  const s = Math.max(0, (new Date(b) - new Date(a)) / 1000);
+  if (s < 90) return `${Math.round(s)} s`; if (s < 5400) return `${Math.round(s / 60)} min`;
+  if (s < 172800) return `${(s / 3600).toFixed(1)} h`; return `${(s / 86400).toFixed(1)} d`;
+};
+const toast = (t) => { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; $('toastHost').append(e); setTimeout(() => e.remove(), 3500); };
+
+const S = { tab: 'resumen', dias: 30, asesores: [], leads: [], eventos: [], envios: [], met: null, filtro: { q: '', asesor: '', etapa: '' } };
+const ETAPAS = ['nuevo', 'contactado', 'prueba', 'negociacion', 'vendido', 'perdido'];
+const etapaCls = (e) => e === 'vendido' ? 'ok' : e === 'perdido' ? 'bad' : e === 'nuevo' ? 'warn' : 'ac';
+
+/* ---------- acceso ---------- */
+function show(v) { ['vLogin', 'vNoAccess', 'vApp'].forEach(x => $(x).classList.toggle('hide', x !== v)); }
+async function boot() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return show('vLogin');
+  const { data: ok, error } = await sb.rpc('mv_soy_admin');
+  if (error || !ok) return show('vNoAccess');
+  $('who').textContent = data.session.user.email;
+  show('vApp');
+  await loadAll();
+}
+$('fLogin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const b = $('btnLogin'); b.disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email: $('email').value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+  $('loginMsg').innerHTML = error ? `<div class="msg bad">No se pudo enviar: ${esc(error.message)}</div>` : '<div class="msg ok">Listo. Abre el enlace que te llegó al correo.</div>';
+  b.disabled = false;
+});
+const salir = async () => { await sb.auth.signOut(); location.reload(); };
+$('btnOut1').onclick = salir; $('btnOut2').onclick = salir;
+let arrancando = false;
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && $('vApp').classList.contains('hide') && !arrancando) { arrancando = true; boot().finally(() => arrancando = false); } });
+
+/* ---------- datos ---------- */
+async function loadAll() {
+  $('content').innerHTML = '<div class="empty">Cargando…</div>';
+  const desde = new Date(Date.now() - S.dias * 86400000).toISOString();
+  const [a, l, ev, en, m] = await Promise.all([
+    sb.from('mv_asesores').select('id,nombre,slug,rol,marca,agencia,whatsapp,telefono,activo').order('nombre'),
+    sb.from('mv_leads').select('*').order('created_at', { ascending: false }).limit(1000),
+    sb.from('mv_eventos').select('id,lead_id,asesor_id,tipo,sesion,datos,created_at').gte('created_at', desde).order('created_at', { ascending: false }).limit(5000),
+    sb.from('mv_envios').select('id,estado,tipo,plantilla,destinatario_tipo,destinatario_nombre,telefono,texto,error,http,lead_id,created_at,aceptado_at,final_at').order('created_at', { ascending: false }).limit(300),
+    sb.rpc('mv_metricas', { p_asesor: null, p_dias: S.dias }),
+  ]);
+  const fallo = [a, l, ev, en].find(x => x.error);
+  if (fallo) { $('content').innerHTML = `<div class="msg bad">Error al leer datos: ${esc(fallo.error.message)}</div>`; return; }
+  S.asesores = a.data; S.leads = l.data; S.eventos = ev.data; S.envios = en.data; S.met = m.error ? null : m.data;
+  render();
+}
+$('btnRefresh').onclick = loadAll;
+$('tabs').addEventListener('click', (e) => { const t = e.target.dataset.t; if (!t) return; S.tab = t; [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.t === t)); render(); });
+
+const asesorNombre = (id) => (S.asesores.find(a => a.id === id) || {}).nombre || '—';
+const leadsEnRango = () => S.leads.filter(l => new Date(l.created_at) >= new Date(Date.now() - S.dias * 86400000));
+
+function render() {
+  if (S.tab === 'resumen') return vResumen();
+  if (S.tab === 'leads') return vLeads();
+  if (S.tab === 'asesores') return vAsesores();
+  if (S.tab === 'envios') return vEnvios();
+}
+const diasSel = () => `<select id="dias">${[7, 30, 90].map(d => `<option value="${d}" ${d === S.dias ? 'selected' : ''}>Últimos ${d} días</option>`).join('')}</select>`;
+const bindDias = () => { const e = $('dias'); if (e) e.onchange = () => { S.dias = +e.value; loadAll(); }; };
+
+/* ---------- resumen + embudo ---------- */
+function embudo() {
+  const ev = S.eventos; const sesiones = (tipos) => new Set(ev.filter(e => tipos.includes(e.tipo) && e.sesion).map(e => e.sesion)).size;
+  const L = leadsEnRango();
+  const pasos = [
+    ['Visitas a la landing', sesiones(['landing_visita'])],
+    ['Vieron modelo, color o guía', sesiones(['modelo_visto', 'color', 'guia'])],
+    ['Pidieron WhatsApp o cotización', ev.filter(e => ['whatsapp_click', 'formulario', 'cotizar_click'].includes(e.tipo)).length],
+    ['Leads creados', L.length],
+    ['Contactados por el asesor', L.filter(l => l.primer_contacto_at).length],
+    ['Prueba de manejo', L.filter(l => l.prueba || l.etapa === 'prueba' || l.etapa === 'vendido').length],
+    ['Vendidos', L.filter(l => l.etapa === 'vendido').length],
+  ];
+  const max = Math.max(1, ...pasos.map(p => p[1]));
+  return pasos.map(([t, n], i) => {
+    const prev = i ? pasos[i - 1][1] : null; const pc = prev ? ` · ${Math.round(100 * n / prev)}%` : '';
+    return `<div class="bar"><div>${esc(t)}</div><div class="t"><i style="width:${Math.max(2, 100 * n / max)}%"></i></div><div class="v">${n}<span class="pc">${pc}</span></div></div>`;
+  }).join('');
+}
+function vResumen() {
+  const m = S.met || {}; const L = leadsEnRango();
+  const k = (n, l, cls = '') => `<div class="kpi ${cls}"><div class="n">${esc(n ?? '—')}</div><div class="l">${esc(l)}</div></div>`;
+  const sinAsig = S.leads.filter(l => { const a = S.asesores.find(x => x.id === l.asesor_id); return !a || !a.activo; }).length;
+  const esperando = L.filter(l => l.ultimo_msg_cliente_at && (!l.ultimo_contacto_at || new Date(l.ultimo_msg_cliente_at) > new Date(l.ultimo_contacto_at)) && !['vendido', 'perdido'].includes(l.etapa)).length;
+  const porAs = S.asesores.map(a => ({ a, n: L.filter(l => l.asesor_id === a.id).length, v: L.filter(l => l.asesor_id === a.id && l.etapa === 'vendido').length })).filter(x => x.n || x.a.activo);
+  const maxA = Math.max(1, ...porAs.map(x => x.n));
+  const porEtapa = {}; L.forEach(l => porEtapa[l.etapa] = (porEtapa[l.etapa] || 0) + 1);
+  const maxE = Math.max(1, ...Object.values(porEtapa));
+  $('content').innerHTML = `
+    <div class="row"><h2 style="margin:0">Resumen</h2><span class="sp"></span>${diasSel()}</div>
+    <div class="kpis">
+      ${k(L.length, 'Leads nuevos')}
+      ${k(sinAsig, 'Sin asesor asignado', sinAsig ? 'warn' : '')}
+      ${k(m.sin_contactar ?? L.filter(l => !l.primer_contacto_at).length, 'Sin contactar', (m.sin_contactar || 0) ? 'bad' : '')}
+      ${k(esperando, 'Esperando respuesta nuestra', esperando ? 'warn' : '')}
+      ${k(m.pct_contacto_15min != null ? m.pct_contacto_15min + '%' : '—', 'Contactados en 15 min')}
+      ${k(m.mediana_primera_respuesta_min != null ? m.mediana_primera_respuesta_min + ' min' : '—', 'Primera respuesta (mediana)')}
+      ${k(m.calientes ?? '—', 'Leads calientes')}
+      ${k(m.pruebas ?? '—', 'Pruebas de manejo')}
+      ${k(m.vendidos ?? L.filter(l => l.etapa === 'vendido').length, 'Vendidos', 'ok')}
+    </div>
+    <div class="grid2">
+      <div><h2>Camino del cliente (embudo)</h2>${embudo()}<div class="mut sm">Las visitas se cuentan por sesión; el resto por evento o lead en el periodo.</div></div>
+      <div>
+        <h2>Leads por etapa</h2>
+        ${Object.entries(porEtapa).map(([e, n]) => `<div class="bar"><div><span class="badge ${etapaCls(e)}">${esc(e)}</span></div><div class="t"><i style="width:${Math.max(2, 100 * n / maxE)}%"></i></div><div class="v">${n}</div></div>`).join('') || '<div class="mut">Sin leads en el periodo.</div>'}
+        <h2 style="margin-top:20px">Leads por asesor</h2>
+        ${porAs.map(x => `<div class="bar"><div>${esc(x.a.nombre)}</div><div class="t"><i style="width:${Math.max(2, 100 * x.n / maxA)}%"></i></div><div class="v">${x.n}</div></div>`).join('') || '<div class="mut">Sin datos.</div>'}
+      </div>
+    </div>`;
+  bindDias();
+}
+
+/* ---------- leads + asignación ---------- */
+function vLeads() {
+  const f = S.filtro; const q = f.q.toLowerCase();
+  const filas = S.leads.filter(l => (!f.asesor || l.asesor_id === f.asesor) && (!f.etapa || l.etapa === f.etapa) &&
+    (!q || [l.folio, l.nombre, l.whatsapp, l.modelo, l.usuario_red].some(x => String(x ?? '').toLowerCase().includes(q))));
+  const activos = S.asesores.filter(a => a.activo);
+  const opts = (sel) => `<option value="">Asignar a…</option>` + activos.map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.nombre)}${a.whatsapp ? ' · ' + esc(a.whatsapp) : ''}</option>`).join('');
+  const etapas = [...new Set([...ETAPAS, ...S.leads.map(l => l.etapa)])];
+  $('content').innerHTML = `
+    <div class="row">
+      <input type="text" id="q" placeholder="Buscar folio, nombre, teléfono o modelo" value="${esc(f.q)}" style="min-width:240px">
+      <select id="fAs"><option value="">Todos los asesores</option>${S.asesores.map(a => `<option value="${a.id}" ${a.id === f.asesor ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select>
+      <select id="fEt"><option value="">Todas las etapas</option>${etapas.map(e => `<option ${e === f.etapa ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select>
+      <span class="sp"></span><span class="mut sm">${filas.length} lead(s)</span>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Folio</th><th>Cliente</th><th>Interés</th><th>Etapa</th><th>Calor</th><th>Último contacto</th><th>Asesor (asignar)</th></tr></thead>
+      <tbody>${filas.map(l => {
+        const espera = l.ultimo_msg_cliente_at && (!l.ultimo_contacto_at || new Date(l.ultimo_msg_cliente_at) > new Date(l.ultimo_contacto_at));
+        return `<tr class="click" data-id="${l.id}">
+          <td><b>${esc(l.folio)}</b><div class="mut sm">${fDT(l.created_at)}</div></td>
+          <td>${esc(l.nombre || 'sin nombre')}<div class="mut sm">${esc(l.whatsapp || l.usuario_red || '')}</div></td>
+          <td>${esc([l.modelo, l.version, l.color].filter(Boolean).join(' · ') || '—')}<div class="mut sm">${esc(l.red || '')}</div></td>
+          <td><span class="badge ${etapaCls(l.etapa)}">${esc(l.etapa)}</span>${espera ? ' <span class="badge warn">espera respuesta</span>' : ''}</td>
+          <td>${l.calor ?? '—'}</td>
+          <td>${l.ultimo_contacto_at ? 'hace ' + ago(l.ultimo_contacto_at) : '<span class="badge bad">sin contactar</span>'}</td>
+          <td><select class="asg" data-id="${l.id}" data-folio="${esc(l.folio)}" data-prev="${l.asesor_id ?? ''}">${opts(l.asesor_id)}</select><div class="mut sm">${esc(asesorNombre(l.asesor_id))}</div></td>
+        </tr>`; }).join('') || '<tr><td colspan="7" class="empty">Sin leads con esos filtros.</td></tr>'}</tbody>
+    </table></div>`;
+  $('q').oninput = (e) => { S.filtro.q = e.target.value; const p = e.target.selectionStart; vLeads(); const n = $('q'); n.focus(); n.setSelectionRange(p, p); };
+  $('fAs').onchange = (e) => { S.filtro.asesor = e.target.value; vLeads(); };
+  $('fEt').onchange = (e) => { S.filtro.etapa = e.target.value; vLeads(); };
+  document.querySelectorAll('tr.click').forEach(tr => tr.onclick = (e) => { if (e.target.closest('select')) return; abrirCliente(tr.dataset.id); });
+  document.querySelectorAll('select.asg').forEach(s => s.onchange = () => asignar(s));
+}
+async function asignar(sel) {
+  const asesorId = sel.value; if (!asesorId) return;
+  const nombre = sel.options[sel.selectedIndex].text.split(' · ')[0];
+  if (!confirm(`¿Asignar el lead ${sel.dataset.folio} a ${nombre}?\nSus avisos pendientes pasarán a ese asesor.`)) { sel.value = sel.dataset.prev; return; }
+  sel.disabled = true;
+  const { data, error } = await sb.rpc('mv_asignar_lead', { p_lead: sel.dataset.id, p_asesor: asesorId, p_nota: 'Asignado desde el panel de control' });
+  if (error) { toast('No se pudo asignar: ' + error.message); sel.disabled = false; sel.value = sel.dataset.prev; return; }
+  toast(`Lead ${data.folio} asignado a ${data.asesor}`);
+  const { data: l } = await sb.from('mv_leads').select('*').order('created_at', { ascending: false }).limit(1000);
+  if (l) S.leads = l; render();
+}
+
+/* ---------- asesores ---------- */
+function vAsesores() {
+  const L = leadsEnRango();
+  $('content').innerHTML = `
+    <div class="row"><h2 style="margin:0">Asesores</h2><span class="sp"></span>${diasSel()}</div>
+    <div class="tw"><table>
+      <thead><tr><th>Asesor</th><th>Marca / agencia</th><th>WhatsApp</th><th>Estado</th><th>Leads (periodo)</th><th>Contactados</th><th>Sin contactar</th><th>Pruebas</th><th>Vendidos</th></tr></thead>
+      <tbody>${S.asesores.map(a => {
+        const m = L.filter(l => l.asesor_id === a.id);
+        return `<tr><td><b>${esc(a.nombre)}</b><div class="mut sm">${esc(a.rol || '')}</div></td><td>${esc([a.marca, a.agencia].filter(Boolean).join(' · ') || '—')}</td>
+        <td>${esc(a.whatsapp || a.telefono || '—')}</td><td><span class="badge ${a.activo ? 'ok' : ''}">${a.activo ? 'activo' : 'inactivo'}</span></td>
+        <td>${m.length}</td><td>${m.filter(l => l.primer_contacto_at).length}</td>
+        <td>${m.filter(l => !l.primer_contacto_at && !['vendido', 'perdido'].includes(l.etapa)).length}</td>
+        <td>${m.filter(l => l.prueba || l.etapa === 'prueba').length}</td><td>${m.filter(l => l.etapa === 'vendido').length}</td></tr>`; }).join('')}</tbody>
+    </table></div>`;
+  bindDias();
+}
+
+/* ---------- WhatsApp / envíos ---------- */
+function vEnvios() {
+  const E = S.envios; const cnt = {}; E.forEach(e => cnt[e.estado] = (cnt[e.estado] || 0) + 1);
+  const cls = (s) => ({ entregado: 'ok', leido: 'ok', aceptado: 'ac', pendiente: 'warn', reintentar: 'warn', enviando: 'warn', fallido: 'bad', sin_confirmar: 'bad' }[s] || '');
+  const atorados = E.filter(e => ['pendiente', 'reintentar', 'enviando'].includes(e.estado) && Date.now() - new Date(e.created_at) > 15 * 60000).length;
+  const vivos = E.filter(e => e.estado !== 'caducado');
+  $('content').innerHTML = `
+    <div class="row"><h2 style="margin:0">WhatsApp (Meta)</h2><span class="sp"></span>
+      <span class="mut sm">Últimos ${E.length} envíos</span></div>
+    <div class="kpis">
+      ${Object.entries(cnt).map(([s, n]) => `<div class="kpi ${s === 'fallido' && n ? 'bad' : ''}"><div class="n">${n}</div><div class="l">${esc(s)}</div></div>`).join('')}
+      <div class="kpi ${atorados ? 'bad' : 'ok'}"><div class="n">${atorados}</div><div class="l">Atorados &gt; 15 min</div></div>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Cuándo</th><th>Para</th><th>Tipo</th><th>Mensaje</th><th>Estado</th><th>Error</th></tr></thead>
+      <tbody>${vivos.slice(0, 80).map(e => `<tr><td>${fDT(e.created_at)}</td><td>${esc(e.destinatario_nombre || e.destinatario_tipo)}<div class="mut sm">${esc(e.destinatario_tipo)}</div></td>
+        <td>${esc(e.tipo)}${e.plantilla ? `<div class="mut sm">${esc(e.plantilla)}</div>` : ''}</td>
+        <td style="max-width:360px">${esc((e.texto || '').slice(0, 140))}</td>
+        <td><span class="badge ${cls(e.estado)}">${esc(e.estado)}</span></td><td class="sm">${esc(e.error || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Sin envíos recientes.</td></tr>'}</tbody>
+    </table></div>
+    <div class="mut sm" style="margin-top:10px">Los envíos caducados (${cnt.caducado || 0}) se ocultan de la lista. El sistema está en modo prueba si el número de destino siempre es el tuyo.</div>`;
+}
+
+/* ---------- camino del cliente (customer journey) ---------- */
+const EV = {
+  landing_visita: 'Visitó la landing', modelo_visto: 'Vio un modelo', color: 'Eligió color', guia: 'Respondió la guía',
+  whatsapp_click: 'Tocó el botón de WhatsApp', formulario: 'Envió el formulario', cotizar_click: 'Pidió cotización', ruta: 'Ruta asignada', etapa: 'Cambio de etapa', nota: 'Nota',
+};
+const datosTxt = (d) => { if (!d || typeof d !== 'object') return ''; const v = Object.entries(d).filter(([k, x]) => x !== null && typeof x !== 'object' && k !== 'sistema').map(([k, x]) => `${k}: ${x}`); return v.join(' · ').slice(0, 160); };
+
+async function abrirCliente(id) {
+  const lead = S.leads.find(l => l.id === id); if (!lead) return;
+  const host = $('drawerHost');
+  host.innerHTML = `<div class="scrim" id="scrim"></div><aside class="drawer"><div class="empty">Cargando camino del cliente…</div></aside>`;
+  $('scrim').onclick = () => host.innerHTML = '';
+  const evL = await sb.from('mv_eventos').select('id,tipo,sesion,datos,created_at').eq('lead_id', id).order('created_at');
+  const sesiones = [...new Set((evL.data || []).map(e => e.sesion).filter(Boolean))];
+  const [evS, msg, env, tar] = await Promise.all([
+    sesiones.length ? sb.from('mv_eventos').select('id,tipo,sesion,datos,created_at,lead_id').in('sesion', sesiones).order('created_at') : Promise.resolve({ data: [] }),
+    sb.from('mv_mensajes').select('id,direccion,origen,tipo,cuerpo,emisor,enviado_at,created_at').eq('lead_id', id).order('created_at'),
+    sb.from('mv_envios').select('id,estado,tipo,plantilla,texto,destinatario_tipo,error,created_at').eq('lead_id', id).neq('estado', 'caducado').order('created_at'),
+    sb.from('mv_tareas').select('id,titulo,vence_at,hecha_at,cancelada_at,created_at').eq('lead_id', id).order('created_at'),
+  ]);
+  const eventos = new Map(); [...(evL.data || []), ...(evS.data || [])].forEach(e => eventos.set(e.id, e));
+  const items = [];
+  eventos.forEach(e => items.push({ t: e.created_at, cls: 'ev', h: `<b>${esc(EV[e.tipo] || e.tipo)}</b>`, b: esc(e.tipo === 'nota' ? (e.datos && e.datos.texto) || '' : datosTxt(e.datos)) }));
+  (msg.data || []).forEach(m => items.push({ t: m.enviado_at || m.created_at, cls: m.direccion === 'entrante' ? 'msg-in' : 'msg-out', h: `<b>${m.direccion === 'entrante' ? 'Cliente' : 'Mensaje enviado'}</b> <span class="mut sm">${esc(m.origen || '')}</span>`, b: esc(m.cuerpo || `[${m.tipo}]`) }));
+  (env.data || []).forEach(e => items.push({ t: e.created_at, cls: e.estado === 'fallido' ? 'err' : 'msg-out', h: `<b>Aviso a ${esc(e.destinatario_tipo)}</b> <span class="badge">${esc(e.estado)}</span>`, b: esc((e.texto || e.plantilla || '').slice(0, 200) + (e.error ? ' — ' + e.error : '')) }));
+  (tar.data || []).forEach(t => items.push({ t: t.created_at, cls: 'tk', h: `<b>Tarea</b>: ${esc(t.titulo)}`, b: t.hecha_at ? 'Hecha ' + fDT(t.hecha_at) : t.cancelada_at ? 'Cancelada' : 'Vence ' + fDT(t.vence_at) }));
+  items.sort((a, b) => new Date(a.t) - new Date(b.t));
+
+  const tipos = new Set([...eventos.values()].map(e => e.tipo));
+  const primerVisita = [...eventos.values()].filter(e => e.tipo === 'landing_visita').map(e => e.created_at).sort()[0];
+  const pasos = [
+    ['Visita', tipos.has('landing_visita')], ['Interés', ['modelo_visto', 'color', 'guia'].some(t => tipos.has(t))],
+    ['Pidió contacto', ['whatsapp_click', 'formulario', 'cotizar_click'].some(t => tipos.has(t))], ['Lead', true],
+    ['Contactado', !!lead.primer_contacto_at], ['Prueba', !!lead.prueba || ['prueba', 'vendido'].includes(lead.etapa)], ['Vendido', lead.etapa === 'vendido'],
+  ];
+  $('drawerHost').querySelector('.drawer').innerHTML = `
+    <div class="row"><h2 style="margin:0;font-size:18px">${esc(lead.nombre || 'Sin nombre')} <span class="mut">· ${esc(lead.folio)}</span></h2><span class="sp"></span><button class="btn" id="cerrar">Cerrar</button></div>
+    <div class="mut">${esc([lead.modelo, lead.version, lead.color].filter(Boolean).join(' · ') || 'Sin modelo')} · ${esc(lead.whatsapp || lead.usuario_red || 'sin teléfono')}</div>
+    <div style="margin:8px 0"><span class="badge ${etapaCls(lead.etapa)}">${esc(lead.etapa)}</span> <span class="badge">asesor: ${esc(asesorNombre(lead.asesor_id))}</span> ${lead.calor != null ? `<span class="badge">calor ${lead.calor}</span>` : ''}</div>
+    <div class="steps">${pasos.map(([t, on]) => `<span class="step ${on ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+      <div class="kpi"><div class="n" style="font-size:17px">${dur(primerVisita, lead.created_at)}</div><div class="l">Visita → lead</div></div>
+      <div class="kpi"><div class="n" style="font-size:17px">${lead.primera_respuesta_seg != null ? dur(0, lead.primera_respuesta_seg * 1000) : dur(lead.created_at, lead.primer_contacto_at)}</div><div class="l">Lead → 1er contacto</div></div>
+      <div class="kpi"><div class="n" style="font-size:17px">${dur(lead.created_at, lead.etapa === 'vendido' ? lead.etapa_cambio_at : null)}</div><div class="l">Lead → venta</div></div>
+    </div>
+    <h2>Línea de tiempo</h2>
+    ${items.length ? `<ul class="tl">${items.map(i => `<li class="${i.cls}"><div class="when">${fDT(i.t)}</div><div>${i.h}</div>${i.b ? `<div class="bub mut">${i.b}</div>` : ''}</li>`).join('')}</ul>` : '<div class="empty">Sin actividad registrada todavía.</div>'}`;
+  $('cerrar').onclick = () => host.innerHTML = '';
+}
+
+boot();
+</script>
+</body>
+</html>

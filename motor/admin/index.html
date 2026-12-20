@@ -83,8 +83,11 @@ input[type=text],input[type=email],select{border:1px solid var(--line);border-ra
   <h1>Motor de ventas</h1>
   <div class="mut">Panel de control · acceso para administradores</div>
   <form id="fLogin">
-    <input type="email" id="email" placeholder="tu correo" autocomplete="email" required>
-    <button class="btn pri" style="width:100%" id="btnLogin">Enviarme el enlace de acceso</button>
+    <input type="email" id="email" placeholder="tu correo" autocomplete="username" required>
+    <input type="password" id="pass" placeholder="contraseña" autocomplete="current-password" style="margin-top:8px">
+    <button class="btn pri" style="width:100%;margin-top:8px" id="btnLogin">Entrar</button>
+    <button type="button" class="btn" style="width:100%;margin-top:8px" id="btnGoogle">Entrar con Google</button>
+    <button type="button" class="btn" style="width:100%;margin-top:8px" id="btnLink">Enviarme enlace de acceso (sin contraseña)</button>
   </form>
   <div id="loginMsg"></div>
 </section>
@@ -155,13 +158,24 @@ async function boot() {
   show('vApp');
   await loadAll();
 }
+const lmsg=(t,ok)=>{ $('loginMsg').innerHTML='<div class="msg '+(ok?'ok':'bad')+'">'+esc(t)+'</div>'; };
 $('fLogin').addEventListener('submit', async (e) => {
   e.preventDefault();
   const b = $('btnLogin'); b.disabled = true;
-  const { error } = await sb.auth.signInWithOtp({ email: $('email').value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
-  $('loginMsg').innerHTML = error ? `<div class="msg bad">No se pudo enviar: ${esc(error.message)}</div>` : '<div class="msg ok">Listo. Abre el enlace que te llegó al correo.</div>';
+  if (!$('pass').value) { lmsg('Escribe tu contraseña, o usa Google o el enlace por correo.', false); b.disabled = false; return; }
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  if (error) lmsg('No se pudo entrar: ' + error.message, false);
   b.disabled = false;
 });
+$('btnGoogle').onclick = async () => {
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (error) lmsg('Google no está disponible: ' + error.message, false);
+};
+$('btnLink').onclick = async () => {
+  const em = $('email').value.trim(); if (!em) { lmsg('Escribe tu correo primero.', false); return; }
+  const { error } = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+  error ? lmsg('No se pudo enviar: ' + error.message, false) : lmsg('Listo. Abre el enlace que te llegó al correo.', true);
+};
 const salir = async () => { await sb.auth.signOut(); location.reload(); };
 $('btnOut1').onclick = salir; $('btnOut2').onclick = salir;
 let arrancando = false;

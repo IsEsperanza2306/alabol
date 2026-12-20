@@ -62,6 +62,9 @@ button,select,input{font:inherit;color:inherit}
 .dbars i{flex:1;min-width:3px;background:var(--blu);border-radius:3px 3px 0 0;opacity:.9}
 pre.msgprev{white-space:pre-wrap;margin:6px 0 0;padding:10px 12px;border:1px solid var(--hair);border-radius:12px;background:var(--g1);font:12.5px/1.5 var(--f-m);color:var(--ink)}
 input[type=date]{border:1px solid var(--bc);border-radius:999px;padding:7px 12px;background:var(--g1);color:var(--ink);font:inherit}
+body.tv header,body.tv .tabs{display:none!important} body.tv #content{zoom:1.3} .tvx{position:fixed;right:14px;bottom:14px;z-index:60}
+.fnuevo{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0 14px}
+.fnuevo label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
 @media print{.ambient,header,.tabs,#toastHost,.noprint{display:none!important} body{background:#fff!important} .glass,.sec,.kpi,.tw{box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 ::selection{background:rgba(232,182,92,.35)}
 ::-webkit-scrollbar{height:10px;width:10px} ::-webkit-scrollbar-thumb{background:var(--soft);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
@@ -415,7 +418,7 @@ async function loadAll() {
   $('content').innerHTML = '<div class="empty">Cargando…</div>';
   const desde = new Date(Date.now() - S.dias * 86400000).toISOString();
   const [a, l, ev, en, m, ta] = await Promise.all([
-    sb.from('mv_asesores').select('id,nombre,slug,rol,marca,agencia,whatsapp,telefono,activo').order('nombre'),
+    sb.from('mv_asesores').select('id,nombre,slug,rol,marca,agencia,whatsapp,telefono,activo,gerente_whatsapp').order('nombre'),
     sb.from('mv_leads').select('*').order('created_at', { ascending: false }).limit(1000),
     sb.from('mv_eventos').select('id,lead_id,asesor_id,tipo,sesion,datos,created_at').gte('created_at', desde).order('created_at', { ascending: false }).limit(5000),
     sb.from('mv_envios').select('id,asesor_id,estado,tipo,plantilla,destinatario_tipo,destinatario_nombre,telefono,texto,error,http,lead_id,created_at,aceptado_at,final_at').order('created_at', { ascending: false }).limit(300),
@@ -705,7 +708,16 @@ async function asignar(sel) {
 function vAsesores() {
   const L = leadsEnRango();
   $('content').innerHTML = `
-    <div class="row"><h2 style="margin:0">Asesores</h2><span class="sp"></span>${diasSel()}</div>
+    <div class="row"><h2 style="margin:0">Asesores</h2><span class="sp"></span><button class="btn pri" id="btnAltaAs">Agregar asesor</button>${diasSel()}</div>
+    <div id="altaAs" class="sec hide"><h3>Nuevo asesor</h3>
+      <div class="fnuevo">
+        <label>Agencia<select id="nAg">${S.agencias.map(a => `<option ${a === S.ag ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
+        <label>Nombre completo<input type="text" id="nNom"></label>
+        <label>WhatsApp (10 dígitos)<input type="text" id="nWa" inputmode="numeric"></label>
+        <label>Marca<input type="text" id="nMarca" placeholder="MINI, Chevrolet…"></label>
+        <label>Puesto<input type="text" id="nRol" placeholder="Asesor de ventas"></label>
+        <label>Correo (opcional)<input type="email" id="nMail"></label></div>
+      <div class="row"><button class="btn pri" id="btnGuardaAs">Crear asesor</button><span class="mut sm">Se genera su enlace y su prefijo de folio automáticamente.</span></div></div>
     <div class="tw"><table>
       <thead><tr><th>Asesor</th><th>Marca / agencia</th><th>WhatsApp</th><th>Estado</th><th>Leads (periodo)</th><th>Contactados</th><th>Sin contactar</th><th>Pruebas</th><th>Vendidos</th></tr></thead>
       <tbody>${S.asesores.map(a => {
@@ -717,6 +729,14 @@ function vAsesores() {
         <td>${m.filter(l => l.prueba || l.etapa === 'prueba').length}</td><td>${m.filter(l => l.etapa === 'vendido').length}</td></tr>`; }).join('')}</tbody>
     </table></div>`;
   bindDias();
+  $('btnAltaAs').onclick = () => $('altaAs').classList.toggle('hide');
+  $('btnGuardaAs').onclick = async () => {
+    const b = $('btnGuardaAs'); b.disabled = true;
+    const { data, error } = await sb.rpc('mv_crear_asesor', { p_agencia: $('nAg').value, p_nombre: $('nNom').value, p_whatsapp: $('nWa').value, p_marca: $('nMarca').value || null, p_rol: $('nRol').value || null, p_email: $('nMail').value || null });
+    b.disabled = false;
+    if (error) { toast(error.message); return; }
+    toast('Asesor creado · prefijo ' + data.prefijo); loadAll();
+  };
 }
 
 
@@ -736,7 +756,7 @@ async function vSeguimiento() {
   const estado = (x) => (x.arrastrados > 0 || x.sin_contactar > 0) ? ['bad', 'Atrasado'] : (x.esperando_respuesta > 0 || x.sin_seguimiento > 0) ? ['warn', 'Atención'] : ['ok', 'Al día'];
   const multi = !S.ag && ags.length > 1;
   $('content').innerHTML = `
-    <div class="row"><h2 style="margin:0">Seguimiento${S.ag ? ' · ' + esc(S.ag) : ''}</h2><span class="sp"></span><span class="mut sm">Qué dejó pendiente cada asesor de ayer y antes. Toca un asesor para ver el detalle.</span></div>
+    <div class="row"><h2 style="margin:0">Seguimiento${S.ag ? ' · ' + esc(S.ag) : ''}</h2><span class="sp"></span><span class="mut sm">Qué dejó pendiente cada asesor de ayer y antes. Toca un asesor para ver el detalle.</span><button class="btn" id="btnTV">Modo TV</button></div>
     <div class="kpis">
       ${kp(sum('arrastrados'), 'Pendientes de ayer y antes', sum('arrastrados') ? 'bad' : '')}
       ${kp(sum('sin_contactar'), 'Clientes sin contactar', sum('sin_contactar') ? 'bad' : '')}
@@ -752,6 +772,7 @@ async function vSeguimiento() {
     <div class="sec bad" style="margin-top:14px"><h3>Los más atrasados <span class="badge bad">${riesgo.length}</span></h3>
       ${riesgo.slice(0, 15).map(x => `<div class="it"><div class="tx"><b>${esc(x.titulo)}</b><span class="mut sm">${esc(x.cliente || 'Sin nombre')} · ${esc(x.folio)} · ${esc(x.asesor)}</span></div><span class="badge bad">${x.dias_atraso} d de atraso</span></div>`).join('') || '<div class="mut sm">Nada atrasado. Buen ritmo.</div>'}
     </div>`;
+  $('btnTV').onclick = () => entrarTV();
   document.querySelectorAll('.segrow').forEach(r => r.onclick = async () => {
     const box = $('det-' + r.dataset.a); if (box.dataset.open) { box.innerHTML = ''; delete box.dataset.open; return; }
     box.dataset.open = '1'; box.innerHTML = '<div class="detbox mut sm">Cargando…</div>';
@@ -766,6 +787,14 @@ async function vSeguimiento() {
   });
 }
 
+function entrarTV() {
+  document.body.classList.add('tv'); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (e) {}
+  const x = document.createElement('button'); x.className = 'btn tvx'; x.textContent = 'Salir de TV'; document.body.append(x);
+  const timer = setInterval(() => { if (S.tab === 'seguimiento') loadAll(); }, 60000);
+  const salir = () => { clearInterval(timer); document.body.classList.remove('tv'); x.remove(); try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} };
+  x.onclick = salir; document.addEventListener('keydown', function f(e) { if (e.key === 'Escape') { salir(); document.removeEventListener('keydown', f); } });
+}
+
 /* ---------- reportes ---------- */
 const MXN = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const fechaMX = (off) => new Date(Date.now() + off * 86400000).toLocaleDateString('en-CA', { timeZone: TZ });
@@ -775,9 +804,16 @@ function vReportes() {
   $('content').innerHTML = `
     <div class="row noprint"><h2 style="margin:0">Reportes${S.ag ? ' · ' + esc(S.ag) : ' · todas las agencias'}</h2><span class="sp"></span>
       <label class="mut sm">Del <input type="date" id="rDesde" value="${S.rep.desde}"></label><label class="mut sm">al <input type="date" id="rHasta" value="${S.rep.hasta}"></label>
+      <button class="btn" data-pre="semana">Esta semana</button><button class="btn" data-pre="pasada">Semana pasada</button><button class="btn" data-pre="mes">Este mes</button>
       <button class="btn" id="rGen">Generar</button><button class="btn" id="rCsv">Descargar CSV</button><button class="btn" id="rPdf">Imprimir o PDF</button></div>
     <div id="repOut"><div class="empty">Generando…</div></div>`;
   $('rGen').onclick = cargarReporte; $('rCsv').onclick = csvReporte;
+  document.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => {
+    const hoy = new Date(fechaMX(0) + 'T12:00:00'), dow = (hoy.getDay() + 6) % 7, f = (d) => d.toLocaleDateString('en-CA'), add = (n) => { const d = new Date(hoy); d.setDate(d.getDate() + n); return d; };
+    const p = b.dataset.pre; let d0, d1;
+    if (p === 'semana') { d0 = add(-dow); d1 = hoy; } else if (p === 'pasada') { d0 = add(-dow - 7); d1 = add(-dow - 1); } else { d0 = new Date(hoy.getFullYear(), hoy.getMonth(), 1, 12); d1 = hoy; }
+    $('rDesde').value = f(d0); $('rHasta').value = f(d1); cargarReporte();
+  });
   $('rPdf').onclick = () => { const t = document.documentElement.dataset.theme; aplicarTema('light'); window.addEventListener('afterprint', () => aplicarTema(t), { once: true }); setTimeout(() => window.print(), 150); };
   cargarReporte();
 }
@@ -805,6 +841,7 @@ function pintarReporte() {
     <div class="sec" style="margin-top:14px"><h3>Leads por día</h3><div class="dbars" role="img" aria-label="Leads por día">${dias.map(x => `<i title="${esc(x.dia)}: ${x.leads}" style="height:${Math.max(4, 100 * x.leads / mx)}%"></i>`).join('') || '<span class="mut sm">Sin datos.</span>'}</div></div>
     ${tabla('Por asesor', ['Asesor', 'Leads', 'Contactados', 'Sin contactar', 'Primera respuesta (min)', 'Pruebas', 'Vendidos', 'Perdidos', 'Valor vendido'], (d.por_asesor || []).map(x => [x.asesor, x.leads, x.contactados, x.sin_contactar, x.mediana_resp_min ?? '—', x.pruebas, x.vendidos, x.perdidos, MXN.format(x.valor_vendido || 0)]))}
     ${tabla('Por origen', ['Origen', 'Leads', 'Vendidos'], (d.por_red || []).map(x => [x.red, x.leads, x.vendidos]))}
+    ${(d.por_anuncio || []).length ? tabla('Por anuncio de Meta', ['Anuncio (ID)', 'Leads', 'Vendidos', 'Valor vendido'], d.por_anuncio.map(x => [x.anuncio, x.leads, x.vendidos, MXN.format(x.valor_vendido || 0)])) : ''}
     ${tabla('Por campaña o video', ['Campaña', 'Leads', 'Vendidos'], (d.por_campana || []).map(x => [x.campana, x.leads, x.vendidos]))}
     ${tabla('Motivos de pérdida', ['Motivo', 'Leads'], Object.entries(d.motivos_perdida || {}).map(([k, v]) => [k, v]))}`;
 }
@@ -817,6 +854,7 @@ function csvReporte() {
     .concat((d.por_asesor || []).map(x => [x.asesor, x.leads, x.contactados, x.sin_contactar, x.mediana_resp_min, x.pruebas, x.vendidos, x.perdidos, x.valor_vendido]))
     .concat([[], ['POR ORIGEN'], ['Origen', 'Leads', 'Vendidos']], (d.por_red || []).map(x => [x.red, x.leads, x.vendidos]))
     .concat([[], ['POR CAMPAÑA'], ['Campaña', 'Leads', 'Vendidos']], (d.por_campana || []).map(x => [x.campana, x.leads, x.vendidos]))
+    .concat((d.por_anuncio || []).length ? [[], ['POR ANUNCIO DE META'], ['Anuncio (ID)', 'Leads', 'Vendidos', 'Valor vendido']] : [], (d.por_anuncio || []).map(x => [x.anuncio, x.leads, x.vendidos, x.valor_vendido]))
     .concat([[], ['LEADS POR DÍA'], ['Día', 'Leads']], (d.por_dia || []).map(x => [x.dia, x.leads]))
     .concat([[], ['MOTIVOS DE PÉRDIDA'], ['Motivo', 'Leads']], Object.entries(d.motivos_perdida || {}));
   const txt = '\ufeff' + A.map(f => f.map(csvSeguro).join(',')).join('\r\n');
@@ -836,24 +874,31 @@ async function vAgencias() {
     <div class="row"><h2 style="margin:0">Agencias</h2><span class="sp"></span><span class="mut sm">Cada agencia ve solo sus asesores, sus leads y sus reportes.</span></div>
     <div class="sec"><h3>Nueva agencia</h3><div class="row"><input type="text" id="nuevaAg" placeholder="Nombre exacto, igual al campo agencia de sus asesores" style="flex:1;min-width:240px"><button class="btn pri" id="btnNuevaAg">Crear agencia</button></div></div>
     <div class="sec" style="margin-top:14px"><h3>Invitar gerente</h3><div class="row"><input type="email" id="invMail" placeholder="correo del gerente" style="flex:1;min-width:220px"><select id="invAg">${S.agencias.map(a => `<option>${esc(a)}</option>`).join('')}</select><button class="btn pri" id="btnInv">Invitar</button></div>
-      <div class="mut sm" style="margin-top:6px">El gerente entra con ese correo (enlace por correo o Google) y ve solo su agencia. ${inv.data && inv.data.length ? 'Pendientes: ' + inv.data.map(i => esc(i.email) + ' → ' + esc(i.agencia)).join('; ') : ''}</div></div>
+      <div class="mut sm" style="margin-top:6px">Le llega un correo con el enlace de acceso. Entra y ve solo su agencia. ${inv.data && inv.data.length ? 'Pendientes: ' + inv.data.map(i => esc(i.email) + ' → ' + esc(i.agencia)).join('; ') : ''}</div></div>
     ${ag.data.map(a => { const as = S.allAsesores.filter(x => x.agencia === a.nombre), ls = S.allLeads.filter(l => l.agencia === a.nombre && new Date(l.created_at) >= desde);
       return `<div class="sec" style="margin-top:14px" data-ag="${a.id}"><h3>${esc(a.nombre)} <span class="badge ${a.estado === 'activa' ? 'ok' : ''}">${esc(a.estado)}</span></h3>
       <div class="mut sm">${as.length} asesor(es) · ${ls.length} leads en ${S.dias} días</div>
       <div class="fgrid"><label>Teléfono que se muestra<input type="text" data-f="telefono_display" value="${esc(a.telefono_display || '')}" placeholder="+52 …"></label>
         <label>Phone Number ID (Meta)<input type="text" data-f="phone_number_id" value="${esc(a.phone_number_id || '')}"></label>
         <label>WABA ID (Meta)<input type="text" data-f="waba_id" value="${esc(a.waba_id || '')}"></label>
+        <label>WhatsApp del gerente (recibe el resumen diario)<input type="text" data-g="1" value="${esc(((as.find(x => x.gerente_whatsapp) || {}).gerente_whatsapp || '').replace(/^52/, ''))}" placeholder="10 dígitos" inputmode="numeric"></label>
         <label>Estado<select data-f="estado"><option value="activa" ${a.estado === 'activa' ? 'selected' : ''}>activa</option><option value="pausada" ${a.estado === 'pausada' ? 'selected' : ''}>pausada</option></select></label></div>
       <div class="row" style="margin-top:10px"><button class="btn gsave">Guardar</button><span class="mut sm">Aquí solo van identificadores. Los tokens de Meta nunca se guardan en el panel.</span></div></div>`; }).join('') || '<div class="empty">Aún no hay agencias.</div>'}`;
   $('btnNuevaAg').onclick = async () => { const n = $('nuevaAg').value.trim(); if (n.length < 3) { toast('Escribe el nombre de la agencia.'); return; }
     const { error } = await sb.from('mv_agencias').insert({ nombre: n }); if (error) { toast('No se pudo crear: ' + error.message); return; } toast('Agencia creada'); vAgencias(); };
   $('btnInv').onclick = async () => { const m = $('invMail').value.trim(); if (!m) { toast('Escribe el correo.'); return; }
-    const { data, error } = await sb.rpc('mv_invitar_gerente', { p_email: m, p_agencia: $('invAg').value }); if (error) { toast(error.message); return; }
-    toast(data.estado === 'agregado' ? 'Gerente agregado. Ya puede entrar.' : 'Invitación guardada. Se activa cuando entre con ese correo.'); vAgencias(); };
+    const b = $('btnInv'); b.disabled = true;
+    const { data, error } = await sb.functions.invoke('invitar-gerente', { body: { email: m, agencia: $('invAg').value, redirectTo: location.origin + location.pathname } });
+    b.disabled = false;
+    if (error || (data && data.error)) { let msg = (data && data.error) || ''; try { if (!msg && error.context) msg = (await error.context.json()).error; } catch (x) {} toast(msg || (error && error.message) || 'No se pudo invitar'); return; }
+    toast(data.estado === 'invitado' ? 'Invitación enviada por correo. El gerente la abre y entra.' : data.estado === 'agregado' ? 'Esa persona ya tenía cuenta. Ya puede entrar con su correo o Google.' : 'Invitación guardada. Se activa cuando esa persona entre con ese correo.'); vAgencias(); };
   document.querySelectorAll('.gsave').forEach(b => b.onclick = async () => {
     const box = b.closest('[data-ag]'), upd = {}; box.querySelectorAll('[data-f]').forEach(i => upd[i.dataset.f] = i.value.trim() || null);
     upd.estado = upd.estado || 'activa';
-    const { error } = await sb.from('mv_agencias').update(upd).eq('id', box.dataset.ag); toast(error ? 'No se pudo guardar: ' + error.message : 'Guardado'); });
+    const { error } = await sb.from('mv_agencias').update(upd).eq('id', box.dataset.ag);
+    const g = box.querySelector('[data-g]'); let e2 = null;
+    if (!error && g) { const nom = box.querySelector('h3').firstChild.textContent.trim(); const r = await sb.rpc('mv_set_gerente_whatsapp', { p_agencia: nom, p_numero: g.value }); e2 = r.error; }
+    toast(error ? 'No se pudo guardar: ' + error.message : e2 ? 'Se guardó la agencia, pero el WhatsApp falló: ' + e2.message : 'Guardado'); });
 }
 
 /* ---------- WhatsApp / envíos ---------- */

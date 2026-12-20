@@ -53,6 +53,16 @@ body{margin:0;font:14px/1.5 var(--f-t);background:var(--lienzo);color:var(--ink)
 h1,h2,h3{margin:0}
 button,select,input{font:inherit;color:inherit}
 .hide{display:none!important}
+.segrow{cursor:pointer} .segrow:hover td{background:var(--g1)}
+.detrow>td{padding:0!important;border-bottom:1px solid var(--hair)}
+.detbox{padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.fgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.dbars{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:8px}
+.dbars i{flex:1;min-width:3px;background:var(--blu);border-radius:3px 3px 0 0;opacity:.9}
+pre.msgprev{white-space:pre-wrap;margin:6px 0 0;padding:10px 12px;border:1px solid var(--hair);border-radius:12px;background:var(--g1);font:12.5px/1.5 var(--f-m);color:var(--ink)}
+input[type=date]{border:1px solid var(--bc);border-radius:999px;padding:7px 12px;background:var(--g1);color:var(--ink);font:inherit}
+@media print{.ambient,header,.tabs,#toastHost,.noprint{display:none!important} body{background:#fff!important} .glass,.sec,.kpi,.tw{box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 ::selection{background:rgba(232,182,92,.35)}
 ::-webkit-scrollbar{height:10px;width:10px} ::-webkit-scrollbar-thumb{background:var(--soft);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
 
@@ -278,6 +288,7 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
     <div class="brand"><span class="mono">MV</span><div><h1>Motor de ventas</h1><small>PANEL DE CONTROL</small></div></div>
     <span class="sp"></span>
     <span class="who" id="who"></span>
+    <select id="selAg" class="hide" aria-label="Agencia" title="Agencia"></select>
     <button class="btn" id="btnTema" title="Cambiar tema" aria-label="Cambiar entre tema claro y oscuro">◐ Tema</button>
     <button class="btn" id="btnRefresh">Actualizar</button>
     <button class="btn" id="btnOut2">Salir</button>
@@ -287,8 +298,11 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
     <button data-t="resumen" class="on">Resumen</button>
     <button data-t="tablero">Tablero</button>
     <button data-t="midia">Mi día</button>
+    <button data-t="seguimiento">Seguimiento</button>
     <button data-t="leads">Leads</button>
+    <button data-t="reportes">Reportes</button>
     <button data-t="asesores">Asesores</button>
+    <button data-t="agencias" class="hide">Agencias</button>
     <button data-t="envios">WhatsApp</button>
   </nav>
   <main>
@@ -322,7 +336,7 @@ const dur = (a, b) => {
 };
 const toast = (t) => { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; $('toastHost').append(e); setTimeout(() => e.remove(), 3500); };
 
-const S = { tab: 'resumen', dias: 30, asesores: [], leads: [], eventos: [], envios: [], tareas: [], met: null, kbAs: '', diaAs: '', filtro: { q: '', asesor: '', etapa: '' } };
+const S = { rol: 'admin', ag: '', agencias: [], agenciasRows: [], allAsesores: [], allLeads: [], rep: null, tab: 'resumen', dias: 30, asesores: [], leads: [], eventos: [], envios: [], tareas: [], met: null, kbAs: '', diaAs: '', filtro: { q: '', asesor: '', etapa: '' } };
 const ETAPAS = ['nuevo', 'contactado', 'prueba', 'cotizacion', 'apartado', 'vendido', 'perdido'];
 const ETAPA_TXT = { nuevo: 'Nuevo', contactado: 'Contactado', prueba: 'Prueba de manejo', cotizacion: 'Cotización', apartado: 'Apartado', vendido: 'Vendido', perdido: 'Perdido' };
 const ETAPA_COL = { nuevo: '#e8b65c', contactado: '#86b4e8', prueba: '#7fd0d0', cotizacion: '#c9b28a', apartado: '#e0a38a', vendido: '#4fbf8f', perdido: '#f08273' };
@@ -341,11 +355,30 @@ function show(v) { ['vLogin', 'vNoAccess', 'vApp'].forEach(x => $(x).classList.t
 async function boot() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return show('vLogin');
-  const { data: ok, error } = await sb.rpc('mv_soy_admin');
-  if (error || !ok) return show('vNoAccess');
-  $('who').textContent = data.session.user.email;
+  try { await sb.rpc('mv_reclamar_invitacion'); } catch (e) {}
+  const { data: adm, error } = await sb.rpc('mv_soy_admin');
+  if (error) return show('vNoAccess');
+  const rows = await sb.from('mv_agencias').select('*').order('nombre');
+  S.agenciasRows = rows.data || [];
+  let ags;
+  if (adm) ags = S.agenciasRows.map(x => x.nombre);
+  else { const m = await sb.from('mv_negocio_miembros').select('agencia'); ags = (m.data || []).map(x => x.agencia); }
+  if (!adm && !ags.length) return show('vNoAccess');
+  S.rol = adm ? 'admin' : 'gerente'; S.agencias = ags;
+  let guardada = ''; try { guardada = localStorage.getItem('mvag') || ''; } catch (e) {}
+  S.ag = ags.includes(guardada) ? guardada : (adm ? '' : ags[0]);
+  document.querySelectorAll('#tabs [data-t=agencias],#tabs [data-t=envios]').forEach(b => b.classList.toggle('hide', S.rol !== 'admin'));
+  pintarAgSel();
+  $('who').textContent = data.session.user.email + (adm ? '' : ' · gerente');
   show('vApp');
   await loadAll();
+}
+function pintarAgSel() {
+  const e = $('selAg'); if (!e) return;
+  const opts = (S.rol === 'admin' ? [['', 'Todas las agencias']] : []).concat(S.agencias.map(a => [a, a]));
+  e.innerHTML = opts.map(([v, t]) => `<option value="${esc(v)}" ${v === S.ag ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  e.classList.toggle('hide', opts.length < 2);
+  e.onchange = () => { S.ag = e.value; try { localStorage.setItem('mvag', S.ag); } catch (x) {} S.rep = null; loadAll(); };
 }
 const lmsg=(t,ok)=>{ $('loginMsg').innerHTML=`<div class="msg ${ok?'ok':'bad'}">${esc(t)}</div>`; };
 $('fLogin').addEventListener('submit', async (e) => {
@@ -385,13 +418,19 @@ async function loadAll() {
     sb.from('mv_asesores').select('id,nombre,slug,rol,marca,agencia,whatsapp,telefono,activo').order('nombre'),
     sb.from('mv_leads').select('*').order('created_at', { ascending: false }).limit(1000),
     sb.from('mv_eventos').select('id,lead_id,asesor_id,tipo,sesion,datos,created_at').gte('created_at', desde).order('created_at', { ascending: false }).limit(5000),
-    sb.from('mv_envios').select('id,estado,tipo,plantilla,destinatario_tipo,destinatario_nombre,telefono,texto,error,http,lead_id,created_at,aceptado_at,final_at').order('created_at', { ascending: false }).limit(300),
-    sb.rpc('mv_metricas', { p_asesor: null, p_dias: S.dias }),
+    sb.from('mv_envios').select('id,asesor_id,estado,tipo,plantilla,destinatario_tipo,destinatario_nombre,telefono,texto,error,http,lead_id,created_at,aceptado_at,final_at').order('created_at', { ascending: false }).limit(300),
+    sb.rpc('mv_metricas', { p_asesor: null, p_dias: S.dias, p_agencia: S.ag || null }),
     sb.from('mv_tareas').select('id,asesor_id,lead_id,tipo,titulo,vence_at').is('hecha_at', null).is('cancelada_at', null).order('vence_at').limit(2000),
   ]);
   const fallo = [a, l, ev, en, ta].find(x => x.error);
   if (fallo) { $('content').innerHTML = `<div class="msg bad">Error al leer datos: ${esc(fallo.error.message)}</div>`; return; }
-  S.asesores = a.data; S.leads = l.data; S.eventos = ev.data; S.envios = en.data; S.tareas = ta.data; S.met = m.error ? null : m.data;
+  S.allAsesores = a.data; S.allLeads = l.data;
+  if (S.ag) {
+    const ids = new Set(a.data.filter(x => x.agencia === S.ag).map(x => x.id));
+    S.asesores = a.data.filter(x => ids.has(x.id)); S.leads = l.data.filter(x => x.agencia === S.ag || ids.has(x.asesor_id));
+    S.eventos = ev.data.filter(x => ids.has(x.asesor_id)); S.envios = en.data.filter(x => ids.has(x.asesor_id)); S.tareas = ta.data.filter(x => ids.has(x.asesor_id));
+  } else { S.asesores = a.data; S.leads = l.data; S.eventos = ev.data; S.envios = en.data; S.tareas = ta.data; }
+  S.met = m.error ? null : m.data;
   render(); moverInd(); entrada();
 }
 $('btnRefresh').onclick = loadAll;
@@ -426,6 +465,9 @@ function render() {
   if (S.tab === 'resumen') return vResumen();
   if (S.tab === 'tablero') return vTablero();
   if (S.tab === 'midia') return vMiDia();
+  if (S.tab === 'seguimiento') return vSeguimiento();
+  if (S.tab === 'reportes') return vReportes();
+  if (S.tab === 'agencias') return vAgencias();
   if (S.tab === 'leads') return vLeads();
   if (S.tab === 'asesores') return vAsesores();
   if (S.tab === 'envios') return vEnvios();
@@ -603,7 +645,7 @@ function vMiDia() {
     <div class="row"><h2 style="margin:0">Mi día${f ? ' · ' + esc(asesorNombre(f)) : ' · todo el equipo'}</h2><span class="sp"></span><span class="mut sm">El anillo es el % de leads abiertos ya contactados</span></div>
     <div class="cards3">${cards || '<div class="mut">Sin asesores activos.</div>'}</div>
     <div class="grid2">
-      <div>${sec('Vencidas', venc, 'bad', 'Nada vencido. Buen ritmo.', filaT)}${sec('Para hoy', hoy, 'warn', 'Sin tareas para el resto del día.', filaT)}${sec('Próximas', prox, '', 'Sin tareas próximas.', filaT)}</div>
+      <div>${sec('Pendientes de ayer y antes', venc, 'bad', 'Nada vencido. Buen ritmo.', filaT)}${sec('Para hoy', hoy, 'warn', 'Sin tareas para el resto del día.', filaT)}${sec('Próximas', prox, '', 'Sin tareas próximas.', filaT)}</div>
       <div>${sec('Sin contactar', sinContactar.slice(0, 8), 'bad', 'Todos los leads abiertos tienen primer contacto.', l => filaL(l, `<span class="sla ${minDesde(l.created_at) <= 15 ? 'ok' : 'bad'}">${hm(minDesde(l.created_at))}</span>`))}
         ${sec('Leads calientes (calor 70 o más)', calientes, 'warn', 'Todavía no hay leads calientes.', l => filaL(l, `<span class="badge bad">calor ${l.calor}</span>`))}
         ${sec('Estancados (más de 3 días sin movimiento)', estancados, '', 'Nada estancado.', l => filaL(l, `<span class="badge">hace ${ago(ref(l))}</span>`))}</div>
@@ -675,6 +717,143 @@ function vAsesores() {
         <td>${m.filter(l => l.prueba || l.etapa === 'prueba').length}</td><td>${m.filter(l => l.etapa === 'vendido').length}</td></tr>`; }).join('')}</tbody>
     </table></div>`;
   bindDias();
+}
+
+
+/* ---------- seguimiento (pendientes de ayer, por asesor y para el gerente) ---------- */
+const lineaL = (x, extra) => `<div class="it" data-id="${x.lead_id}"><div class="tx"><b>${esc(x.cliente || 'Sin nombre')} <span class="mut sm">${esc(x.folio)}</span></b><span class="mut sm">${esc([x.titulo, x.modelo].filter(Boolean).join(' · '))}</span></div>${extra || ''}</div>`;
+async function vSeguimiento() {
+  $('content').innerHTML = '<div class="empty">Cargando seguimiento…</div>';
+  const ags = S.ag ? [S.ag] : S.agencias;
+  if (!ags.length) { $('content').innerHTML = '<div class="empty">Aún no hay agencias. Créalas en la pestaña Agencias.</div>'; return; }
+  const res = await Promise.all(ags.map(a => sb.rpc('mv_seguimiento_agencia', { p_agencia: a })));
+  if (S.tab !== 'seguimiento') return;
+  const er = res.find(r => r.error); if (er) { $('content').innerHTML = `<div class="msg bad">No se pudo leer el seguimiento: ${esc(er.error.message)}</div>`; return; }
+  const filas = [], riesgo = [];
+  res.forEach((r, i) => { (r.data.asesores || []).forEach(x => filas.push({ ...x, agencia: ags[i] })); (r.data.en_riesgo || []).forEach(x => riesgo.push({ ...x, agencia: ags[i] })); });
+  const sum = (k) => filas.reduce((t, x) => t + (x[k] || 0), 0);
+  const kp = (n, l, cls) => `<div class="kpi ${cls || ''}"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`;
+  const estado = (x) => (x.arrastrados > 0 || x.sin_contactar > 0) ? ['bad', 'Atrasado'] : (x.esperando_respuesta > 0 || x.sin_seguimiento > 0) ? ['warn', 'Atención'] : ['ok', 'Al día'];
+  const multi = !S.ag && ags.length > 1;
+  $('content').innerHTML = `
+    <div class="row"><h2 style="margin:0">Seguimiento${S.ag ? ' · ' + esc(S.ag) : ''}</h2><span class="sp"></span><span class="mut sm">Qué dejó pendiente cada asesor de ayer y antes. Toca un asesor para ver el detalle.</span></div>
+    <div class="kpis">
+      ${kp(sum('arrastrados'), 'Pendientes de ayer y antes', sum('arrastrados') ? 'bad' : '')}
+      ${kp(sum('sin_contactar'), 'Clientes sin contactar', sum('sin_contactar') ? 'bad' : '')}
+      ${kp(sum('esperando_respuesta'), 'Esperando respuesta del asesor', sum('esperando_respuesta') ? 'warn' : '')}
+      ${kp(sum('sin_seguimiento'), 'Sin seguimiento hace más de 3 días', sum('sin_seguimiento') ? 'warn' : '')}
+      ${kp(sum('hechas_ayer'), 'Seguimientos cerrados ayer', 'ok')}
+      ${kp(sum('para_hoy'), 'Programados para hoy')}
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Asesor</th>${multi ? '<th>Agencia</th>' : ''}<th>Estado</th><th>De ayer y antes</th><th>Sin contactar</th><th>Esperando</th><th>Sin seguimiento</th><th>Cerró ayer</th><th>Hoy</th></tr></thead>
+      <tbody>${filas.map(x => { const [c, t] = estado(x); return `<tr class="segrow" data-a="${x.asesor_id}"><td><b>${esc(x.nombre)}</b></td>${multi ? `<td>${esc(x.agencia)}</td>` : ''}<td><span class="badge ${c}">${t}</span></td><td>${x.arrastrados}</td><td>${x.sin_contactar}</td><td>${x.esperando_respuesta}</td><td>${x.sin_seguimiento}</td><td>${x.hechas_ayer}</td><td>${x.para_hoy}</td></tr><tr class="detrow"><td colspan="${multi ? 9 : 8}"><div id="det-${x.asesor_id}"></div></td></tr>`; }).join('') || `<tr><td colspan="8" class="mut">Sin asesores activos.</td></tr>`}</tbody>
+    </table></div>
+    <div class="sec bad" style="margin-top:14px"><h3>Los más atrasados <span class="badge bad">${riesgo.length}</span></h3>
+      ${riesgo.slice(0, 15).map(x => `<div class="it"><div class="tx"><b>${esc(x.titulo)}</b><span class="mut sm">${esc(x.cliente || 'Sin nombre')} · ${esc(x.folio)} · ${esc(x.asesor)}</span></div><span class="badge bad">${x.dias_atraso} d de atraso</span></div>`).join('') || '<div class="mut sm">Nada atrasado. Buen ritmo.</div>'}
+    </div>`;
+  document.querySelectorAll('.segrow').forEach(r => r.onclick = async () => {
+    const box = $('det-' + r.dataset.a); if (box.dataset.open) { box.innerHTML = ''; delete box.dataset.open; return; }
+    box.dataset.open = '1'; box.innerHTML = '<div class="detbox mut sm">Cargando…</div>';
+    const [d, t] = await Promise.all([sb.rpc('mv_seguimiento_asesor', { p_asesor: r.dataset.a }), sb.rpc('mv_digest_matutino_texto', { p_asesor: r.dataset.a })]);
+    if (d.error) { box.innerHTML = `<div class="detbox"><div class="msg bad">${esc(d.error.message)}</div></div>`; return; }
+    const q = d.data, bloque = (tit, arr, cls, fila) => `<div class="sec ${cls}"><h3>${tit} <span class="badge ${cls}">${arr.length}</span></h3>${arr.map(fila).join('') || '<div class="mut sm">Nada.</div>'}</div>`;
+    box.innerHTML = `<div class="detbox">
+      <div>${bloque('De ayer y antes', q.arrastrados, 'bad', x => lineaL(x, `<span class="badge bad">${x.dias_atraso} d</span>`))}${bloque('Programados para hoy', q.para_hoy, 'warn', x => lineaL(x))}</div>
+      <div>${bloque('Sin contactar', q.sin_contactar, 'bad', x => lineaL(x, `<span class="badge bad">${hm(minDesde(x.creado))}</span>`))}${bloque('Esperando respuesta', q.esperando_respuesta, 'warn', x => lineaL(x, `<span class="badge warn">${hm(minDesde(x.desde))}</span>`))}${bloque('Sin seguimiento (3+ días)', q.sin_seguimiento, '', x => lineaL(x, `<span class="badge">${x.dias} d</span>`))}</div>
+      <div><div class="sec"><h3>Mensaje de la mañana</h3><div class="mut sm">Esto es lo que recibirá el asesor cada mañana cuando se active el envío.</div><pre class="msgprev">${esc(t.data || '')}</pre></div></div></div>`;
+    box.querySelectorAll('.it').forEach(e => e.onclick = () => abrirCliente(e.dataset.id));
+  });
+}
+
+/* ---------- reportes ---------- */
+const MXN = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
+const fechaMX = (off) => new Date(Date.now() + off * 86400000).toLocaleDateString('en-CA', { timeZone: TZ });
+const csvSeguro = (c) => { c = c == null ? '' : String(c); if (/^[=+\-@\t\r]/.test(c)) c = "'" + c; return /[",\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; };
+function vReportes() {
+  if (!S.rep) S.rep = { desde: fechaMX(-29), hasta: fechaMX(0), data: null };
+  $('content').innerHTML = `
+    <div class="row noprint"><h2 style="margin:0">Reportes${S.ag ? ' · ' + esc(S.ag) : ' · todas las agencias'}</h2><span class="sp"></span>
+      <label class="mut sm">Del <input type="date" id="rDesde" value="${S.rep.desde}"></label><label class="mut sm">al <input type="date" id="rHasta" value="${S.rep.hasta}"></label>
+      <button class="btn" id="rGen">Generar</button><button class="btn" id="rCsv">Descargar CSV</button><button class="btn" id="rPdf">Imprimir o PDF</button></div>
+    <div id="repOut"><div class="empty">Generando…</div></div>`;
+  $('rGen').onclick = cargarReporte; $('rCsv').onclick = csvReporte;
+  $('rPdf').onclick = () => { const t = document.documentElement.dataset.theme; aplicarTema('light'); window.addEventListener('afterprint', () => aplicarTema(t), { once: true }); setTimeout(() => window.print(), 150); };
+  cargarReporte();
+}
+async function cargarReporte() {
+  S.rep.desde = $('rDesde').value; S.rep.hasta = $('rHasta').value;
+  if (!S.rep.desde || !S.rep.hasta || S.rep.desde > S.rep.hasta) { $('repOut').innerHTML = '<div class="msg bad">Revisa las fechas: la inicial debe ser antes que la final.</div>'; return; }
+  $('repOut').innerHTML = '<div class="empty">Generando…</div>';
+  const { data, error } = await sb.rpc('mv_reporte', { p_agencia: S.ag || null, p_desde: S.rep.desde, p_hasta: S.rep.hasta });
+  if (S.tab !== 'reportes') return;
+  if (error) { $('repOut').innerHTML = `<div class="msg bad">No se pudo generar: ${esc(error.message)}</div>`; return; }
+  S.rep.data = data; pintarReporte();
+}
+function pintarReporte() {
+  const d = S.rep.data, r = d.resumen, kp = (n, l, c) => `<div class="kpi ${c || ''}"><div class="n">${esc(n ?? '—')}</div><div class="l">${esc(l)}</div></div>`;
+  const tabla = (tit, cols, filas) => `<div class="sec" style="margin-top:14px"><h3>${tit}</h3><div class="tw"><table><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="mut">Sin datos en este periodo.</td></tr>`}</tbody></table></div></div>`;
+  const dias = d.por_dia || [], mx = Math.max(1, ...dias.map(x => x.leads));
+  $('repOut').innerHTML = `
+    <div class="mut sm" style="margin:6px 0 10px">${esc(d.agencia === 'todas' ? 'Todas las agencias' : d.agencia)} · del ${esc(d.desde)} al ${esc(d.hasta)}</div>
+    <div class="kpis">
+      ${kp(r.leads, 'Leads')}${kp(r.contactados, 'Contactados')}${kp(r.sin_contactar, 'Sin contactar', r.sin_contactar ? 'bad' : '')}
+      ${kp(r.pct_contacto_15min == null ? '—' : r.pct_contacto_15min + '%', 'Contactados en 15 min')}${kp(r.mediana_resp_min == null ? '—' : hm(Math.round(r.mediana_resp_min)), 'Primera respuesta (mediana)')}
+      ${kp(r.pruebas, 'Pruebas de manejo')}${kp(r.cotizaciones, 'Cotizaciones o más')}${kp(r.vendidos, 'Vendidos', 'ok')}
+      ${kp(r.tasa_cierre == null ? '—' : r.tasa_cierre + '%', 'Tasa de cierre')}${kp(MXN.format(r.valor_vendido || 0), 'Valor vendido')}
+    </div>
+    <div class="sec" style="margin-top:14px"><h3>Leads por día</h3><div class="dbars" role="img" aria-label="Leads por día">${dias.map(x => `<i title="${esc(x.dia)}: ${x.leads}" style="height:${Math.max(4, 100 * x.leads / mx)}%"></i>`).join('') || '<span class="mut sm">Sin datos.</span>'}</div></div>
+    ${tabla('Por asesor', ['Asesor', 'Leads', 'Contactados', 'Sin contactar', 'Primera respuesta (min)', 'Pruebas', 'Vendidos', 'Perdidos', 'Valor vendido'], (d.por_asesor || []).map(x => [x.asesor, x.leads, x.contactados, x.sin_contactar, x.mediana_resp_min ?? '—', x.pruebas, x.vendidos, x.perdidos, MXN.format(x.valor_vendido || 0)]))}
+    ${tabla('Por origen', ['Origen', 'Leads', 'Vendidos'], (d.por_red || []).map(x => [x.red, x.leads, x.vendidos]))}
+    ${tabla('Por campaña o video', ['Campaña', 'Leads', 'Vendidos'], (d.por_campana || []).map(x => [x.campana, x.leads, x.vendidos]))}
+    ${tabla('Motivos de pérdida', ['Motivo', 'Leads'], Object.entries(d.motivos_perdida || {}).map(([k, v]) => [k, v]))}`;
+}
+function csvReporte() {
+  const d = S.rep && S.rep.data; if (!d) { toast('Primero genera el reporte.'); return; }
+  const r = d.resumen, A = [['Reporte', d.agencia === 'todas' ? 'Todas las agencias' : d.agencia, 'Del', d.desde, 'Al', d.hasta], [],
+    ['RESUMEN'], ['Leads', 'Contactados', 'Sin contactar', '% contactados en 15 min', 'Primera respuesta mediana (min)', 'Pruebas', 'Cotizaciones o más', 'Vendidos', 'Perdidos', 'Tasa de cierre %', 'Valor vendido'],
+    [r.leads, r.contactados, r.sin_contactar, r.pct_contacto_15min, r.mediana_resp_min, r.pruebas, r.cotizaciones, r.vendidos, r.perdidos, r.tasa_cierre, r.valor_vendido], [],
+    ['POR ASESOR'], ['Asesor', 'Leads', 'Contactados', 'Sin contactar', 'Primera respuesta mediana (min)', 'Pruebas', 'Vendidos', 'Perdidos', 'Valor vendido']]
+    .concat((d.por_asesor || []).map(x => [x.asesor, x.leads, x.contactados, x.sin_contactar, x.mediana_resp_min, x.pruebas, x.vendidos, x.perdidos, x.valor_vendido]))
+    .concat([[], ['POR ORIGEN'], ['Origen', 'Leads', 'Vendidos']], (d.por_red || []).map(x => [x.red, x.leads, x.vendidos]))
+    .concat([[], ['POR CAMPAÑA'], ['Campaña', 'Leads', 'Vendidos']], (d.por_campana || []).map(x => [x.campana, x.leads, x.vendidos]))
+    .concat([[], ['LEADS POR DÍA'], ['Día', 'Leads']], (d.por_dia || []).map(x => [x.dia, x.leads]))
+    .concat([[], ['MOTIVOS DE PÉRDIDA'], ['Motivo', 'Leads']], Object.entries(d.motivos_perdida || {}));
+  const txt = '\ufeff' + A.map(f => f.map(csvSeguro).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
+  a.download = `reporte-${(d.agencia === 'todas' ? 'todas' : d.agencia).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${d.desde}-a-${d.hasta}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- agencias (solo administrador de plataforma) ---------- */
+async function vAgencias() {
+  if (S.rol !== 'admin') { $('content').innerHTML = '<div class="empty">Solo el administrador gestiona agencias.</div>'; return; }
+  const [ag, inv] = await Promise.all([sb.from('mv_agencias').select('*').order('nombre'), sb.from('mv_invitaciones').select('*').is('usado_at', null).order('created_at', { ascending: false })]);
+  if (S.tab !== 'agencias') return;
+  if (ag.error) { $('content').innerHTML = `<div class="msg bad">${esc(ag.error.message)}</div>`; return; }
+  S.agenciasRows = ag.data; S.agencias = ag.data.map(x => x.nombre); pintarAgSel();
+  const desde = Date.now() - S.dias * 86400000;
+  $('content').innerHTML = `
+    <div class="row"><h2 style="margin:0">Agencias</h2><span class="sp"></span><span class="mut sm">Cada agencia ve solo sus asesores, sus leads y sus reportes.</span></div>
+    <div class="sec"><h3>Nueva agencia</h3><div class="row"><input type="text" id="nuevaAg" placeholder="Nombre exacto, igual al campo agencia de sus asesores" style="flex:1;min-width:240px"><button class="btn pri" id="btnNuevaAg">Crear agencia</button></div></div>
+    <div class="sec" style="margin-top:14px"><h3>Invitar gerente</h3><div class="row"><input type="email" id="invMail" placeholder="correo del gerente" style="flex:1;min-width:220px"><select id="invAg">${S.agencias.map(a => `<option>${esc(a)}</option>`).join('')}</select><button class="btn pri" id="btnInv">Invitar</button></div>
+      <div class="mut sm" style="margin-top:6px">El gerente entra con ese correo (enlace por correo o Google) y ve solo su agencia. ${inv.data && inv.data.length ? 'Pendientes: ' + inv.data.map(i => esc(i.email) + ' → ' + esc(i.agencia)).join('; ') : ''}</div></div>
+    ${ag.data.map(a => { const as = S.allAsesores.filter(x => x.agencia === a.nombre), ls = S.allLeads.filter(l => l.agencia === a.nombre && new Date(l.created_at) >= desde);
+      return `<div class="sec" style="margin-top:14px" data-ag="${a.id}"><h3>${esc(a.nombre)} <span class="badge ${a.estado === 'activa' ? 'ok' : ''}">${esc(a.estado)}</span></h3>
+      <div class="mut sm">${as.length} asesor(es) · ${ls.length} leads en ${S.dias} días</div>
+      <div class="fgrid"><label>Teléfono que se muestra<input type="text" data-f="telefono_display" value="${esc(a.telefono_display || '')}" placeholder="+52 …"></label>
+        <label>Phone Number ID (Meta)<input type="text" data-f="phone_number_id" value="${esc(a.phone_number_id || '')}"></label>
+        <label>WABA ID (Meta)<input type="text" data-f="waba_id" value="${esc(a.waba_id || '')}"></label>
+        <label>Estado<select data-f="estado"><option value="activa" ${a.estado === 'activa' ? 'selected' : ''}>activa</option><option value="pausada" ${a.estado === 'pausada' ? 'selected' : ''}>pausada</option></select></label></div>
+      <div class="row" style="margin-top:10px"><button class="btn gsave">Guardar</button><span class="mut sm">Aquí solo van identificadores. Los tokens de Meta nunca se guardan en el panel.</span></div></div>`; }).join('') || '<div class="empty">Aún no hay agencias.</div>'}`;
+  $('btnNuevaAg').onclick = async () => { const n = $('nuevaAg').value.trim(); if (n.length < 3) { toast('Escribe el nombre de la agencia.'); return; }
+    const { error } = await sb.from('mv_agencias').insert({ nombre: n }); if (error) { toast('No se pudo crear: ' + error.message); return; } toast('Agencia creada'); vAgencias(); };
+  $('btnInv').onclick = async () => { const m = $('invMail').value.trim(); if (!m) { toast('Escribe el correo.'); return; }
+    const { data, error } = await sb.rpc('mv_invitar_gerente', { p_email: m, p_agencia: $('invAg').value }); if (error) { toast(error.message); return; }
+    toast(data.estado === 'agregado' ? 'Gerente agregado. Ya puede entrar.' : 'Invitación guardada. Se activa cuando entre con ese correo.'); vAgencias(); };
+  document.querySelectorAll('.gsave').forEach(b => b.onclick = async () => {
+    const box = b.closest('[data-ag]'), upd = {}; box.querySelectorAll('[data-f]').forEach(i => upd[i.dataset.f] = i.value.trim() || null);
+    upd.estado = upd.estado || 'activa';
+    const { error } = await sb.from('mv_agencias').update(upd).eq('id', box.dataset.ag); toast(error ? 'No se pudo guardar: ' + error.message : 'Guardado'); });
 }
 
 /* ---------- WhatsApp / envíos ---------- */

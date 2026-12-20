@@ -75,6 +75,50 @@ input[type=text],input[type=email],select{border:1px solid var(--line);border-ra
 .tl .bub{white-space:pre-wrap;word-break:break-word}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;font-size:13px}
 .empty{padding:24px;text-align:center;color:var(--mut)}
+/* tablero kanban */
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px}
+.chip{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px 5px 5px;cursor:pointer;white-space:nowrap;transition:transform .12s,box-shadow .12s,border-color .12s}
+.chip:hover{box-shadow:0 2px 8px #10182814}
+.chip.on{border-color:var(--ac);background:var(--ac-soft)}
+.chip.over{border-color:var(--ac);background:var(--ac-soft);transform:scale(1.06);box-shadow:0 0 0 4px #0b5fff22}
+.chip b{font-size:13px} .chip .n{font-size:12px;color:var(--mut)}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex:none;width:28px;height:28px;font-size:11px}
+.av.sm{width:22px;height:22px;font-size:9px}
+.kb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(236px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;align-items:start}
+.col{background:#f2f4f7;border-radius:12px;padding:8px 8px 10px;min-height:340px;border-top:4px solid var(--c,#98a2b3);transition:background .12s}
+.col.over{background:var(--ac-soft);outline:2px dashed var(--ac)}
+.col .ch{display:flex;align-items:center;gap:6px;padding:4px 4px 6px}
+.col .ch b{font-size:13px} .col .ch .ct{margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:99px;padding:0 8px;font-size:12px;font-weight:700}
+.kcard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--c,#98a2b3);border-radius:10px;padding:9px 10px;margin:8px 0;cursor:grab;box-shadow:0 1px 2px #1018280d;transition:box-shadow .12s,transform .12s}
+.kcard:hover{box-shadow:0 4px 14px #10182820;transform:translateY(-1px)}
+.kcard.drag{opacity:.35}
+.kcard .t1{display:flex;align-items:center;gap:6px}
+.kcard .t1 b{font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kcard .mod{font-size:12px;color:var(--mut);margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kcard .meta{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.heat{display:inline-flex;gap:2px;align-items:center}
+.heat i{width:5px;height:12px;border-radius:2px;background:#e4e7ec}
+.heat i.on{background:#f59e0b} .heat.h i.on{background:#e11d48}
+.kcard .mv{display:none;gap:6px;margin-top:8px}
+.kcard .mv select{flex:1;font-size:12px;padding:4px 6px}
+@media(pointer:coarse){.kcard .mv{display:flex}}
+.sla{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px}
+.sla.ok{background:var(--ok-soft);color:var(--ok)} .sla.warn{background:var(--warn-soft);color:var(--warn)} .sla.bad{background:var(--bad-soft);color:var(--bad)}
+.hint{font-size:12px;color:var(--mut);margin:0 0 10px}
+/* mi día + gráficas */
+.sec{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.sec h3{font-size:14px;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sec.bad{border-color:#f5c2bd;background:#fffafa} .sec.warn{border-color:#f3d9a0;background:#fffdf5}
+.it{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line);cursor:pointer}
+.it:first-of-type{border-top:0} .it:hover{background:#f9fafb}
+.it .tx{flex:1;min-width:0} .it .tx b{display:block;font-size:13px}
+.ring{--p:0;width:56px;height:56px;border-radius:50%;background:conic-gradient(var(--c,#0b5fff) calc(var(--p)*1%),#eef1f6 0);display:grid;place-items:center;flex:none}
+.ring i{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}
+.cards3{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:14px}
+.ac{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;background:#fff}
+.ac:hover{box-shadow:0 2px 10px #1018281a} .ac.on{border-color:var(--ac);background:var(--ac-soft)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 </style>
 </head>
 <body>
@@ -108,6 +152,8 @@ input[type=text],input[type=email],select{border:1px solid var(--line);border-ra
   </header>
   <nav class="tabs" id="tabs">
     <button data-t="resumen" class="on">Resumen</button>
+    <button data-t="tablero">Tablero</button>
+    <button data-t="midia">Mi día</button>
     <button data-t="leads">Leads</button>
     <button data-t="asesores">Asesores</button>
     <button data-t="envios">WhatsApp</button>
@@ -143,9 +189,18 @@ const dur = (a, b) => {
 };
 const toast = (t) => { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; $('toastHost').append(e); setTimeout(() => e.remove(), 3500); };
 
-const S = { tab: 'resumen', dias: 30, asesores: [], leads: [], eventos: [], envios: [], met: null, filtro: { q: '', asesor: '', etapa: '' } };
-const ETAPAS = ['nuevo', 'contactado', 'prueba', 'negociacion', 'vendido', 'perdido'];
+const S = { tab: 'resumen', dias: 30, asesores: [], leads: [], eventos: [], envios: [], tareas: [], met: null, kbAs: '', diaAs: '', filtro: { q: '', asesor: '', etapa: '' } };
+const ETAPAS = ['nuevo', 'contactado', 'prueba', 'cotizacion', 'apartado', 'vendido', 'perdido'];
+const ETAPA_TXT = { nuevo: 'Nuevo', contactado: 'Contactado', prueba: 'Prueba de manejo', cotizacion: 'Cotización', apartado: 'Apartado', vendido: 'Vendido', perdido: 'Perdido' };
+const ETAPA_COL = { nuevo: '#f59e0b', contactado: '#0b5fff', prueba: '#7c3aed', cotizacion: '#0891b2', apartado: '#db2777', vendido: '#12805c', perdido: '#b42318' };
 const etapaCls = (e) => e === 'vendido' ? 'ok' : e === 'perdido' ? 'bad' : e === 'nuevo' ? 'warn' : 'ac';
+const PAL = ['#0b5fff', '#7c3aed', '#0891b2', '#d97706', '#12805c', '#db2777', '#4f46e5', '#65a30d'];
+const colorAs = (id) => { const i = S.asesores.findIndex(a => a.id === id); return i < 0 ? '#98a2b3' : PAL[i % PAL.length]; };
+const ini = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+const avatar = (id, sm) => { const a = S.asesores.find(x => x.id === id); return `<span class="av ${sm ? 'sm' : ''}" style="background:${colorAs(id)}" title="${esc(a ? a.nombre : 'Sin asesor')}">${a ? esc(ini(a.nombre)) : '?'}</span>`; };
+const abierto = (l) => !['vendido', 'perdido'].includes(l.etapa);
+const esperaResp = (l) => l.ultimo_msg_cliente_at && (!l.ultimo_contacto_at || new Date(l.ultimo_msg_cliente_at) > new Date(l.ultimo_contacto_at));
+const minDesde = (d) => Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000));
 
 /* ---------- acceso ---------- */
 function show(v) { ['vLogin', 'vNoAccess', 'vApp'].forEach(x => $(x).classList.toggle('hide', x !== v)); }
@@ -158,7 +213,7 @@ async function boot() {
   show('vApp');
   await loadAll();
 }
-const lmsg=(t,ok)=>{ $('loginMsg').innerHTML='<div class="msg '+(ok?'ok':'bad')+'">'+esc(t)+'</div>'; };
+const lmsg=(t,ok)=>{ $('loginMsg').innerHTML=`<div class="msg ${ok?'ok':'bad'}">${esc(t)}</div>`; };
 $('fLogin').addEventListener('submit', async (e) => {
   e.preventDefault();
   const b = $('btnLogin'); b.disabled = true;
@@ -185,16 +240,17 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && $('vApp').classLis
 async function loadAll() {
   $('content').innerHTML = '<div class="empty">Cargando…</div>';
   const desde = new Date(Date.now() - S.dias * 86400000).toISOString();
-  const [a, l, ev, en, m] = await Promise.all([
+  const [a, l, ev, en, m, ta] = await Promise.all([
     sb.from('mv_asesores').select('id,nombre,slug,rol,marca,agencia,whatsapp,telefono,activo').order('nombre'),
     sb.from('mv_leads').select('*').order('created_at', { ascending: false }).limit(1000),
     sb.from('mv_eventos').select('id,lead_id,asesor_id,tipo,sesion,datos,created_at').gte('created_at', desde).order('created_at', { ascending: false }).limit(5000),
     sb.from('mv_envios').select('id,estado,tipo,plantilla,destinatario_tipo,destinatario_nombre,telefono,texto,error,http,lead_id,created_at,aceptado_at,final_at').order('created_at', { ascending: false }).limit(300),
     sb.rpc('mv_metricas', { p_asesor: null, p_dias: S.dias }),
+    sb.from('mv_tareas').select('id,asesor_id,lead_id,tipo,titulo,vence_at').is('hecha_at', null).is('cancelada_at', null).order('vence_at').limit(2000),
   ]);
-  const fallo = [a, l, ev, en].find(x => x.error);
+  const fallo = [a, l, ev, en, ta].find(x => x.error);
   if (fallo) { $('content').innerHTML = `<div class="msg bad">Error al leer datos: ${esc(fallo.error.message)}</div>`; return; }
-  S.asesores = a.data; S.leads = l.data; S.eventos = ev.data; S.envios = en.data; S.met = m.error ? null : m.data;
+  S.asesores = a.data; S.leads = l.data; S.eventos = ev.data; S.envios = en.data; S.tareas = ta.data; S.met = m.error ? null : m.data;
   render();
 }
 $('btnRefresh').onclick = loadAll;
@@ -205,6 +261,8 @@ const leadsEnRango = () => S.leads.filter(l => new Date(l.created_at) >= new Dat
 
 function render() {
   if (S.tab === 'resumen') return vResumen();
+  if (S.tab === 'tablero') return vTablero();
+  if (S.tab === 'midia') return vMiDia();
   if (S.tab === 'leads') return vLeads();
   if (S.tab === 'asesores') return vAsesores();
   if (S.tab === 'envios') return vEnvios();
@@ -254,15 +312,139 @@ function vResumen() {
       ${k(m.vendidos ?? L.filter(l => l.etapa === 'vendido').length, 'Vendidos', 'ok')}
     </div>
     <div class="grid2">
-      <div><h2>Camino del cliente (embudo)</h2>${embudo()}<div class="mut sm">Las visitas se cuentan por sesión; el resto por evento o lead en el periodo.</div></div>
+      <div><h2>Camino del cliente (embudo)</h2>${embudo()}<div class="mut sm">Las visitas se cuentan por sesión; el resto por evento o lead en el periodo.</div>
+        <h2 style="margin-top:20px">Leads por día</h2>${porDia(L)}</div>
       <div>
         <h2>Leads por etapa</h2>
-        ${Object.entries(porEtapa).map(([e, n]) => `<div class="bar"><div><span class="badge ${etapaCls(e)}">${esc(e)}</span></div><div class="t"><i style="width:${Math.max(2, 100 * n / maxE)}%"></i></div><div class="v">${n}</div></div>`).join('') || '<div class="mut">Sin leads en el periodo.</div>'}
+        ${L.length ? donut([...ETAPAS, ...Object.keys(porEtapa).filter(e => !ETAPAS.includes(e))].map(e => [ETAPA_TXT[e] || e, porEtapa[e] || 0, ETAPA_COL[e] || '#98a2b3'])) : '<div class="mut">Sin leads en el periodo.</div>'}
         <h2 style="margin-top:20px">Leads por asesor</h2>
         ${porAs.map(x => `<div class="bar"><div>${esc(x.a.nombre)}</div><div class="t"><i style="width:${Math.max(2, 100 * x.n / maxA)}%"></i></div><div class="v">${x.n}</div></div>`).join('') || '<div class="mut">Sin datos.</div>'}
       </div>
     </div>`;
   bindDias();
+}
+
+/* ---------- gráficas ---------- */
+function donut(items) {
+  const tot = items.reduce((s, x) => s + x[1], 0) || 1, R = 42, C = 2 * Math.PI * R; let off = 0;
+  const segs = items.filter(x => x[1] > 0).map(([, n, c]) => { const len = C * n / tot; const s = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${c}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`; off += len; return s; }).join('');
+  return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><svg width="120" height="120" viewBox="0 0 120 120"><circle r="${R}" cx="60" cy="60" fill="none" stroke="#eef1f6" stroke-width="18"/>${segs}<text x="60" y="60" text-anchor="middle" font-size="22" font-weight="700" fill="#14181f">${tot === 1 && !items.some(x => x[1]) ? 0 : tot}</text><text x="60" y="76" text-anchor="middle" font-size="10" fill="#667085">leads</text></svg>
+    <div class="legend" style="flex-direction:column;margin:0">${items.filter(x => x[1] > 0).map(([l, n, c]) => `<span><i style="background:${c}"></i>${esc(l)} · <b>${n}</b></span>`).join('')}</div></div>`;
+}
+function porDia(L) {
+  const n = Math.min(S.dias, 30), w = 14, key = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: TZ }), m = {};
+  L.forEach(l => { const k = key(l.created_at); m[k] = (m[k] || 0) + 1; });
+  const ks = []; for (let i = n - 1; i >= 0; i--) ks.push(key(Date.now() - i * 86400000));
+  const mx = Math.max(1, ...ks.map(k => m[k] || 0));
+  return `<svg viewBox="0 0 ${n * w} 80" style="width:100%;height:90px" preserveAspectRatio="none">${ks.map((k, i) => { const v = m[k] || 0, h = v ? Math.max(4, 66 * v / mx) : 2; return `<rect x="${i * w + 2}" y="${72 - h}" width="${w - 4}" height="${h}" rx="2" fill="${v ? '#0b5fff' : '#e4e7ec'}"><title>${k}: ${v}</title></rect>`; }).join('')}</svg><div class="mut sm">Últimos ${n} días · máximo ${mx} en un día</div>`;
+}
+
+/* ---------- tablero kanban (arrastrar para mover etapa o asignar) ---------- */
+function kcard(l) {
+  const c = ETAPA_COL[l.etapa] || '#98a2b3', ab = abierto(l); let sla = '';
+  if (!l.primer_contacto_at && ab) { const m = minDesde(l.created_at); sla = `<span class="sla ${m <= 15 ? 'ok' : m <= 60 ? 'warn' : 'bad'}">${m <= 15 ? 'a tiempo ' : 'sin contactar '}${m < 60 ? m + ' min' : Math.round(m / 60) + ' h'}</span>`; }
+  else if (ab && esperaResp(l)) sla = '<span class="sla warn">espera respuesta</span>';
+  const heat = Math.round((l.calor || 0) / 20), hot = (l.calor || 0) >= 70;
+  const asOpts = S.asesores.filter(a => a.activo).map(a => `<option value="${a.id}" ${a.id === l.asesor_id ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('');
+  const etOpts = ETAPAS.map(e => `<option value="${e}" ${e === l.etapa ? 'selected' : ''}>${esc(ETAPA_TXT[e])}</option>`).join('');
+  return `<div class="kcard" draggable="true" data-id="${l.id}" style="--c:${c}">
+    <div class="t1">${avatar(l.asesor_id, true)}<b>${esc(l.nombre || 'Sin nombre')}</b><span class="mut sm">${esc(l.folio)}</span></div>
+    <div class="mod">${esc([l.modelo, l.version].filter(Boolean).join(' · ') || 'Sin modelo')}</div>
+    <div class="meta"><span class="heat ${hot ? 'h' : ''}" title="Calor ${l.calor ?? 0}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= heat ? 'on' : ''}"></i>`).join('')}</span>${sla}<span class="mut sm">${esc(l.red || '')} · hace ${ago(l.created_at)}</span></div>
+    <div class="mv"><select class="mvE" data-id="${l.id}">${etOpts}</select><select class="mvA" data-id="${l.id}"><option value="">Asesor…</option>${asOpts}</select></div></div>`;
+}
+function vTablero() {
+  const f = S.kbAs, hace30 = Date.now() - 30 * 86400000;
+  const base = S.leads.filter(l => (!f || l.asesor_id === f) && (abierto(l) || new Date(l.etapa_cambio_at || l.created_at).getTime() >= hace30));
+  const cols = [...ETAPAS, ...[...new Set(S.leads.map(l => l.etapa))].filter(e => !ETAPAS.includes(e))];
+  const activos = S.asesores.filter(a => a.activo), cnt = (id) => S.leads.filter(l => l.asesor_id === id && abierto(l)).length;
+  const sinAsesor = S.leads.filter(l => abierto(l) && !S.asesores.some(a => a.id === l.asesor_id && a.activo)).length;
+  $('content').innerHTML = `
+    <div class="row"><h2 style="margin:0">Tablero de leads</h2><span class="sp"></span><span class="mut sm">${base.length} tarjeta(s)${sinAsesor ? ` · <b style="color:var(--bad)">${sinAsesor} sin asesor activo</b>` : ''}</span></div>
+    <div class="hint">Arrastra una tarjeta a otra columna para cambiar su etapa, o suéltala sobre un asesor para asignarla. Toca un asesor para filtrar. Vendidos y perdidos muestran los últimos 30 días.</div>
+    <div class="strip"><div class="chip ${!f ? 'on' : ''}" data-f=""><b>Todos</b><span class="n">${S.leads.filter(abierto).length} abiertos</span></div>${activos.map(a => `<div class="chip ${f === a.id ? 'on' : ''}" data-f="${a.id}" data-a="${a.id}">${avatar(a.id)}<b>${esc(a.nombre.split(' ')[0])}</b><span class="n">${cnt(a.id)} abiertos</span></div>`).join('')}</div>
+    <div class="kb">${cols.map(e => { const it = base.filter(l => l.etapa === e); return `<div class="col" data-e="${e}" style="--c:${ETAPA_COL[e] || '#98a2b3'}"><div class="ch"><b>${esc(ETAPA_TXT[e] || e)}</b><span class="ct">${it.length}</span></div>${it.map(kcard).join('') || '<div class="mut sm" style="padding:16px 6px;text-align:center">Suelta un lead aquí</div>'}</div>`; }).join('')}</div>`;
+  const quitarOver = () => document.querySelectorAll('.over').forEach(x => x.classList.remove('over'));
+  document.querySelectorAll('.kcard').forEach(c => {
+    c.ondragstart = (e) => { S.drag = c.dataset.id; c.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.dataset.id); };
+    c.ondragend = () => { c.classList.remove('drag'); S.drag = null; quitarOver(); };
+    c.onclick = (e) => { if (e.target.closest('select')) return; abrirCliente(c.dataset.id); };
+  });
+  document.querySelectorAll('.col').forEach(col => {
+    col.ondragover = (e) => { e.preventDefault(); col.classList.add('over'); };
+    col.ondragleave = (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); };
+    col.ondrop = (e) => { e.preventDefault(); quitarOver(); moverEtapa(S.drag || e.dataTransfer.getData('text/plain'), col.dataset.e); };
+  });
+  document.querySelectorAll('.chip').forEach(ch => {
+    ch.onclick = () => { S.kbAs = (ch.dataset.f && S.kbAs === ch.dataset.f) ? '' : ch.dataset.f; vTablero(); };
+    if (ch.dataset.a) {
+      ch.ondragover = (e) => { e.preventDefault(); ch.classList.add('over'); };
+      ch.ondragleave = () => ch.classList.remove('over');
+      ch.ondrop = (e) => { e.preventDefault(); quitarOver(); asignarA(S.drag || e.dataTransfer.getData('text/plain'), ch.dataset.a); };
+    }
+  });
+  document.querySelectorAll('.mvE').forEach(s => s.onchange = () => moverEtapa(s.dataset.id, s.value));
+  document.querySelectorAll('.mvA').forEach(s => s.onchange = () => { if (s.value) asignarA(s.dataset.id, s.value); });
+}
+async function refrescarLeads() {
+  const [l, t] = await Promise.all([
+    sb.from('mv_leads').select('*').order('created_at', { ascending: false }).limit(1000),
+    sb.from('mv_tareas').select('id,asesor_id,lead_id,tipo,titulo,vence_at').is('hecha_at', null).is('cancelada_at', null).order('vence_at').limit(2000),
+  ]);
+  if (l.data) S.leads = l.data; if (t.data) S.tareas = t.data; render();
+}
+async function moverEtapa(id, etapa) {
+  const l = S.leads.find(x => x.id === id); if (!l || !etapa || l.etapa === etapa) return;
+  let motivo = null;
+  if (etapa === 'perdido') { const m = prompt(`Motivo por el que se perdió ${l.folio} (puedes dejarlo vacío):`, ''); if (m === null) { render(); return; } motivo = m.trim() || null; }
+  const previa = l.etapa; l.etapa = etapa; render();
+  const { data, error } = await sb.rpc('mv_mover_etapa', { p_lead: id, p_etapa: etapa, p_motivo: motivo });
+  if (error) { l.etapa = previa; render(); toast('No se pudo mover: ' + error.message); return; }
+  toast(`${data.folio} → ${ETAPA_TXT[etapa] || etapa}`);
+  await refrescarLeads();
+}
+async function asignarA(leadId, asesorId) {
+  const l = S.leads.find(x => x.id === leadId), a = S.asesores.find(x => x.id === asesorId);
+  if (!l || !a || l.asesor_id === asesorId) { render(); return; }
+  if (!confirm(`¿Asignar ${l.folio} (${l.nombre || 'sin nombre'}) a ${a.nombre}?\nSe le enviará el aviso por WhatsApp y sus tareas pendientes pasarán con él.`)) { render(); return; }
+  const { data, error } = await sb.rpc('mv_asignar_lead', { p_lead: leadId, p_asesor: asesorId, p_nota: 'Asignado desde el tablero' });
+  if (error) { toast('No se pudo asignar: ' + error.message); render(); return; }
+  toast(`${data.folio} asignado a ${data.asesor}`);
+  await refrescarLeads();
+}
+
+/* ---------- mi día por asesor ---------- */
+function vMiDia() {
+  const f = S.diaAs, ahora = Date.now(), finHoy = new Date(); finHoy.setHours(23, 59, 59, 999);
+  const activos = S.asesores.filter(a => a.activo);
+  const T = S.tareas.filter(t => !f || t.asesor_id === f);
+  const venc = T.filter(t => new Date(t.vence_at) < ahora), hoy = T.filter(t => { const d = new Date(t.vence_at); return d >= ahora && d <= finHoy; });
+  const prox = T.filter(t => new Date(t.vence_at) > finHoy).slice(0, 12);
+  const leadDe = (id) => S.leads.find(x => x.id === id);
+  const filaT = (t) => { const l = leadDe(t.lead_id), atras = new Date(t.vence_at) < ahora;
+    return `<div class="it" data-id="${t.lead_id}">${avatar(t.asesor_id, true)}<div class="tx"><b>${esc(t.titulo)}</b><span class="mut sm">${l ? esc(l.nombre || 'Sin nombre') + ' · ' + esc(l.folio) + ' · ' : ''}${esc(asesorNombre(t.asesor_id))}</span></div><span class="badge ${atras ? 'bad' : 'ac'}">${atras ? 'venció hace ' + ago(t.vence_at) : fDT(t.vence_at)}</span></div>`; };
+  const filaL = (l, extra) => `<div class="it" data-id="${l.id}">${avatar(l.asesor_id, true)}<div class="tx"><b>${esc(l.nombre || 'Sin nombre')} <span class="mut sm">${esc(l.folio)}</span></b><span class="mut sm">${esc([l.modelo, l.version].filter(Boolean).join(' · ') || 'Sin modelo')} · ${esc(asesorNombre(l.asesor_id))}</span></div>${extra}</div>`;
+  const sec = (titulo, arr, cls, vacio, fila) => `<div class="sec ${cls}"><h3>${titulo} <span class="badge ${cls}">${arr.length}</span></h3>${arr.map(fila).join('') || `<div class="mut sm">${vacio}</div>`}</div>`;
+  const L = S.leads.filter(l => abierto(l) && (!f || l.asesor_id === f));
+  const calientes = L.filter(l => (l.calor || 0) >= 70).sort((a, b) => b.calor - a.calor).slice(0, 8);
+  const ref = (l) => Math.max(...[l.ultimo_contacto_at, l.etapa_cambio_at, l.created_at].filter(Boolean).map(d => new Date(d).getTime()));
+  const estancados = L.filter(l => ahora - ref(l) > 3 * 86400000).sort((a, b) => ref(a) - ref(b)).slice(0, 8);
+  const sinContactar = L.filter(l => !l.primer_contacto_at);
+  const cards = activos.map(a => {
+    const ab = S.leads.filter(l => l.asesor_id === a.id && abierto(l)), sinC = ab.filter(l => !l.primer_contacto_at).length;
+    const v = S.tareas.filter(t => t.asesor_id === a.id && new Date(t.vence_at) < ahora).length, pc = ab.length ? Math.round(100 * (ab.length - sinC) / ab.length) : 100;
+    return `<div class="ac ${f === a.id ? 'on' : ''}" data-a="${a.id}"><div class="ring" style="--p:${pc};--c:${colorAs(a.id)}"><i>${pc}%</i></div><div><b>${esc(a.nombre)}</b><div class="mut sm">${ab.length} abiertos · ${sinC} sin contactar</div><div class="sm" style="${v ? 'color:var(--bad);font-weight:600' : 'color:var(--mut)'}">${v} tarea(s) vencida(s)</div></div></div>`; }).join('');
+  $('content').innerHTML = `
+    <div class="row"><h2 style="margin:0">Mi día${f ? ' · ' + esc(asesorNombre(f)) : ' · todo el equipo'}</h2><span class="sp"></span><span class="mut sm">El anillo es el % de leads abiertos ya contactados</span></div>
+    <div class="cards3">${cards || '<div class="mut">Sin asesores activos.</div>'}</div>
+    <div class="grid2">
+      <div>${sec('Vencidas', venc, 'bad', 'Nada vencido. Buen ritmo.', filaT)}${sec('Para hoy', hoy, 'warn', 'Sin tareas para el resto del día.', filaT)}${sec('Próximas', prox, '', 'Sin tareas próximas.', filaT)}</div>
+      <div>${sec('Sin contactar', sinContactar.slice(0, 8), 'bad', 'Todos los leads abiertos tienen primer contacto.', l => filaL(l, `<span class="sla ${minDesde(l.created_at) <= 15 ? 'ok' : 'bad'}">${minDesde(l.created_at) < 60 ? minDesde(l.created_at) + ' min' : Math.round(minDesde(l.created_at) / 60) + ' h'}</span>`))}
+        ${sec('Leads calientes (calor 70 o más)', calientes, 'warn', 'Todavía no hay leads calientes.', l => filaL(l, `<span class="badge bad">calor ${l.calor}</span>`))}
+        ${sec('Estancados (más de 3 días sin movimiento)', estancados, '', 'Nada estancado.', l => filaL(l, `<span class="badge">hace ${ago(ref(l))}</span>`))}</div>
+    </div>`;
+  document.querySelectorAll('.it').forEach(e => e.onclick = () => abrirCliente(e.dataset.id));
+  document.querySelectorAll('.ac').forEach(e => e.onclick = () => { S.diaAs = S.diaAs === e.dataset.a ? '' : e.dataset.a; vMiDia(); });
 }
 
 /* ---------- leads + asignación ---------- */

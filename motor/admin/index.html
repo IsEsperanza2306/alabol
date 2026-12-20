@@ -201,6 +201,7 @@ const avatar = (id, sm) => { const a = S.asesores.find(x => x.id === id); return
 const abierto = (l) => !['vendido', 'perdido'].includes(l.etapa);
 const esperaResp = (l) => l.ultimo_msg_cliente_at && (!l.ultimo_contacto_at || new Date(l.ultimo_msg_cliente_at) > new Date(l.ultimo_contacto_at));
 const minDesde = (d) => Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000));
+const hm = (m) => m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d';
 
 /* ---------- acceso ---------- */
 function show(v) { ['vLogin', 'vNoAccess', 'vApp'].forEach(x => $(x).classList.toggle('hide', x !== v)); }
@@ -342,7 +343,7 @@ function porDia(L) {
 /* ---------- tablero kanban (arrastrar para mover etapa o asignar) ---------- */
 function kcard(l) {
   const c = ETAPA_COL[l.etapa] || '#98a2b3', ab = abierto(l); let sla = '';
-  if (!l.primer_contacto_at && ab) { const m = minDesde(l.created_at); sla = `<span class="sla ${m <= 15 ? 'ok' : m <= 60 ? 'warn' : 'bad'}">${m <= 15 ? 'a tiempo ' : 'sin contactar '}${m < 60 ? m + ' min' : Math.round(m / 60) + ' h'}</span>`; }
+  if (!l.primer_contacto_at && ab) { const m = minDesde(l.created_at); sla = `<span class="sla ${m <= 15 ? 'ok' : m <= 60 ? 'warn' : 'bad'}">${m <= 15 ? 'a tiempo ' : 'sin contactar '}${hm(m)}</span>`; }
   else if (ab && esperaResp(l)) sla = '<span class="sla warn">espera respuesta</span>';
   const heat = Math.round((l.calor || 0) / 20), hot = (l.calor || 0) >= 70;
   const asOpts = S.asesores.filter(a => a.activo).map(a => `<option value="${a.id}" ${a.id === l.asesor_id ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('');
@@ -362,7 +363,7 @@ function vTablero() {
   $('content').innerHTML = `
     <div class="row"><h2 style="margin:0">Tablero de leads</h2><span class="sp"></span><span class="mut sm">${base.length} tarjeta(s)${sinAsesor ? ` · <b style="color:var(--bad)">${sinAsesor} sin asesor activo</b>` : ''}</span></div>
     <div class="hint">Arrastra una tarjeta a otra columna para cambiar su etapa, o suéltala sobre un asesor para asignarla. Toca un asesor para filtrar. Vendidos y perdidos muestran los últimos 30 días.</div>
-    <div class="strip"><div class="chip ${!f ? 'on' : ''}" data-f=""><b>Todos</b><span class="n">${S.leads.filter(abierto).length} abiertos</span></div>${activos.map(a => `<div class="chip ${f === a.id ? 'on' : ''}" data-f="${a.id}" data-a="${a.id}">${avatar(a.id)}<b>${esc(a.nombre.split(' ')[0])}</b><span class="n">${cnt(a.id)} abiertos</span></div>`).join('')}</div>
+    <div class="strip"><div class="chip ${!f ? 'on' : ''}" data-f=""><b>Todos</b><span class="n">${S.leads.filter(abierto).length} abiertos</span></div>${activos.map(a => `<div class="chip ${f === a.id ? 'on' : ''}" data-f="${a.id}" data-a="${a.id}">${avatar(a.id)}<b>${esc(a.nombre.split(' ')[0])}</b><span class="n">${cnt(a.id)} ${cnt(a.id) === 1 ? 'abierto' : 'abiertos'}</span></div>`).join('')}</div>
     <div class="kb">${cols.map(e => { const it = base.filter(l => l.etapa === e); return `<div class="col" data-e="${e}" style="--c:${ETAPA_COL[e] || '#98a2b3'}"><div class="ch"><b>${esc(ETAPA_TXT[e] || e)}</b><span class="ct">${it.length}</span></div>${it.map(kcard).join('') || '<div class="mut sm" style="padding:16px 6px;text-align:center">Suelta un lead aquí</div>'}</div>`; }).join('')}</div>`;
   const quitarOver = () => document.querySelectorAll('.over').forEach(x => x.classList.remove('over'));
   document.querySelectorAll('.kcard').forEach(c => {
@@ -397,6 +398,7 @@ async function moverEtapa(id, etapa) {
   const l = S.leads.find(x => x.id === id); if (!l || !etapa || l.etapa === etapa) return;
   let motivo = null;
   if (etapa === 'perdido') { const m = prompt(`Motivo por el que se perdió ${l.folio} (puedes dejarlo vacío):`, ''); if (m === null) { render(); return; } motivo = m.trim() || null; }
+  if (l.etapa === 'nuevo' && !l.primer_contacto_at && etapa !== 'nuevo' && !confirm(`${l.folio} aún no tiene primer contacto.\nAl sacarlo de "Nuevo" el sistema lo registra como contactado ahora y cuenta para el tiempo de respuesta del asesor.\n¿Continuar?`)) { render(); return; }
   const previa = l.etapa; l.etapa = etapa; render();
   const { data, error } = await sb.rpc('mv_mover_etapa', { p_lead: id, p_etapa: etapa, p_motivo: motivo });
   if (error) { l.etapa = previa; render(); toast('No se pudo mover: ' + error.message); return; }
@@ -439,7 +441,7 @@ function vMiDia() {
     <div class="cards3">${cards || '<div class="mut">Sin asesores activos.</div>'}</div>
     <div class="grid2">
       <div>${sec('Vencidas', venc, 'bad', 'Nada vencido. Buen ritmo.', filaT)}${sec('Para hoy', hoy, 'warn', 'Sin tareas para el resto del día.', filaT)}${sec('Próximas', prox, '', 'Sin tareas próximas.', filaT)}</div>
-      <div>${sec('Sin contactar', sinContactar.slice(0, 8), 'bad', 'Todos los leads abiertos tienen primer contacto.', l => filaL(l, `<span class="sla ${minDesde(l.created_at) <= 15 ? 'ok' : 'bad'}">${minDesde(l.created_at) < 60 ? minDesde(l.created_at) + ' min' : Math.round(minDesde(l.created_at) / 60) + ' h'}</span>`))}
+      <div>${sec('Sin contactar', sinContactar.slice(0, 8), 'bad', 'Todos los leads abiertos tienen primer contacto.', l => filaL(l, `<span class="sla ${minDesde(l.created_at) <= 15 ? 'ok' : 'bad'}">${hm(minDesde(l.created_at))}</span>`))}
         ${sec('Leads calientes (calor 70 o más)', calientes, 'warn', 'Todavía no hay leads calientes.', l => filaL(l, `<span class="badge bad">calor ${l.calor}</span>`))}
         ${sec('Estancados (más de 3 días sin movimiento)', estancados, '', 'Nada estancado.', l => filaL(l, `<span class="badge">hace ${ago(ref(l))}</span>`))}</div>
     </div>`;

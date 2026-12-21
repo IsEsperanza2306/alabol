@@ -655,7 +655,7 @@ function waLink(t){return CFG.wa?'https://wa.me/'+CFG.wa+'?text='+encodeURICompo
 var SRC={ig:'Instagram',tiktok:'TikTok',fb:'Facebook'},src=SRC[RED]||'';
 if(src)$('#fromText').textContent='Vienes de mi '+src+'. Aquí está toda la gama Chevrolet';
 var curModel=null;
-function quick(t){return 'Hola '+CFG.first+', '+(src?'vengo de tu '+src+'. Quiero':'quiero')+' cotizar un Chevrolet '+(t||(curModel?curModel.n:''))+'.'+(FOLIO?' Folio: '+FOLIO:'');}
+function quick(t){return 'Hola '+CFG.first+', '+(src?'vengo de tu '+src+'. Quiero':'quiero')+' cotizar un Chevrolet '+(t||(curModel?curModel.n:''))+'.'+(FOLIO?' Folio: '+FOLIO:'')+' Ref: '+SLUG;}
 function refreshWa(){document.querySelectorAll('[data-wa]').forEach(function(a){a.href=waLink(quick());if(CFG.wa){a.target='_blank';a.rel='noopener';}else a.removeAttribute('target');});}
 function pintarAsesor(){
   document.querySelectorAll('[data-cfg]').forEach(function(e){if(CFG[e.dataset.cfg])e.textContent=CFG[e.dataset.cfg];});

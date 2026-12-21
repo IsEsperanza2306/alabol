@@ -462,7 +462,7 @@ rpc('mv_asesor_publico',{p_slug:SLUG}).then(function(a){
 track('landing_visita',{red:RED||'web',ref:document.referrer?new URL(document.referrer).hostname:''});
 function wa(t){return 'https://wa.me/'+CFG.wa+'?text='+encodeURIComponent(t);}
 var paintIdx=0;
-function quick(){return 'Hola '+CFG.first+', '+(src?'vengo de tu '+src+'. ':'')+'quiero cotizar un Mini 2027 en '+PAINTS[paintIdx].n+'.'+(FOLIO?' Folio: '+FOLIO:'');}
+function quick(){return 'Hola '+CFG.first+', '+(src?'vengo de tu '+src+'. ':'')+'quiero cotizar un Mini 2027 en '+PAINTS[paintIdx].n+'.'+(FOLIO?' Folio: '+FOLIO:'')+' Ref: '+SLUG;}
 function refreshWa(){document.querySelectorAll('[data-wa]').forEach(function(a){a.href=wa(quick());a.target='_blank';a.rel='noopener';});}
 document.addEventListener('click',function(e){var a=e.target.closest('[data-wa],#waOpen');if(a)track('whatsapp_click',{desde:a.id||'boton',folio:FOLIO},true);});
 

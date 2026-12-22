@@ -61,7 +61,7 @@ button,select,input{font:inherit;color:inherit}
 .dbars{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:8px}
 .dbars i{flex:1;min-width:3px;background:var(--blu);border-radius:3px 3px 0 0;opacity:.9}
 pre.msgprev{white-space:pre-wrap;margin:6px 0 0;padding:10px 12px;border:1px solid var(--hair);border-radius:12px;background:var(--g1);font:12.5px/1.5 var(--f-m);color:var(--ink)}
-input[type=date]{border:1px solid var(--bc);border-radius:999px;padding:7px 12px;background:var(--g1);color:var(--ink);font:inherit}
+input[type=number],input[type=date]{border:1px solid var(--bc);border-radius:999px;padding:7px 12px;background:var(--g1);color:var(--ink);font:inherit}
 body.tv header,body.tv .tabs{display:none!important} body.tv #content{zoom:1.3} .tvx{position:fixed;right:14px;bottom:14px;z-index:60}
 .fnuevo{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0 14px}
 .fnuevo label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
@@ -303,6 +303,7 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
     <button data-t="midia">Mi día</button>
     <button data-t="seguimiento">Seguimiento</button>
     <button data-t="leads">Leads</button>
+    <button data-t="posventa">Postventa</button>
     <button data-t="reportes">Reportes</button>
     <button data-t="asesores">Asesores</button>
     <button data-t="agencias" class="hide">Agencias</button>
@@ -469,6 +470,7 @@ function render() {
   if (S.tab === 'tablero') return vTablero();
   if (S.tab === 'midia') return vMiDia();
   if (S.tab === 'seguimiento') return vSeguimiento();
+  if (S.tab === 'posventa') return vPosventa();
   if (S.tab === 'reportes') return vReportes();
   if (S.tab === 'agencias') return vAgencias();
   if (S.tab === 'leads') return vLeads();
@@ -612,6 +614,7 @@ async function moverEtapa(id, etapa) {
   if (error) { l.etapa = previa; render(); toast('No se pudo mover: ' + error.message); return; }
   toast(`${data.folio} → ${ETAPA_TXT[etapa] || etapa}`);
   await refrescarLeads();
+  if (etapa === 'vendido') { if (await cargarPosventa()) { const x = S.pv.find(a => a.lead_id === id); if (x) abrirExpediente(x.id); } }
 }
 async function asignarA(leadId, asesorId) {
   const l = S.leads.find(x => x.id === leadId), a = S.asesores.find(x => x.id === asesorId);
@@ -899,6 +902,69 @@ async function vAgencias() {
     const g = box.querySelector('[data-g]'); let e2 = null;
     if (!error && g) { const nom = box.querySelector('h3').firstChild.textContent.trim(); const r = await sb.rpc('mv_set_gerente_whatsapp', { p_agencia: nom, p_numero: g.value }); e2 = r.error; }
     toast(error ? 'No se pudo guardar: ' + error.message : e2 ? 'Se guardó la agencia, pero el WhatsApp falló: ' + e2.message : 'Guardado'); });
+}
+
+/* ---------- postventa: expediente, servicios, encuestas ---------- */
+const fD = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+const hoyMX = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+const diasA = (d) => Math.round((new Date(String(d).slice(0, 10) + 'T12:00:00') - new Date(hoyMX() + 'T12:00:00')) / 86400000);
+const REC_TXT = { enviado: 'Recordatorio enviado', pide_fecha: 'Eligiendo fecha', agendado: 'Pidió cita', ya_hecho: 'Dice que ya lo hizo', pospuesto: 'Pidió recordarle después', sin_respuesta: 'No contestó', tarea: 'Tarea al asesor', completado: 'Servicio hecho' };
+const noSalio = (x) => x && ['fallido', 'cancelado', 'caducado'].includes(x.envio_estado);
+async function cargarPosventa() {
+  const { data, error } = await sb.rpc('mv_posventa_panel', { p_agencia: S.ag || null });
+  if (error) { S.pvErr = error.message; return false; }
+  S.pv = data || []; return true;
+}
+async function vPosventa() {
+  $('content').innerHTML = '<div class="empty">Cargando…</div>';
+  const ok = await cargarPosventa(); if (S.tab !== 'posventa') return;
+  if (!ok) { $('content').innerHTML = `<div class="msg bad">No se pudo leer postventa: ${esc(S.pvErr)}</div>`; return; }
+  const P = S.pv, cal = P.flatMap(a => a.encuestas).filter(e => e.calificacion), prom = cal.length ? (cal.reduce((t, e) => t + e.calificacion, 0) / cal.length).toFixed(1) : '—';
+  const pront = P.filter(a => { const d = diasA(a.proximo); return d >= 0 && d <= 30; }).length, atras = P.filter(a => diasA(a.proximo) < 0).length;
+  const con1 = P.filter(a => a.servicios.length).length, sinP = P.filter(a => !a.acepta_at && !a.baja).length;
+  const k = (n, l, c = '') => `<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  $('content').innerHTML = `
+    <div class="row"><h2 style="margin:0">Postventa</h2><span class="sp"></span><span class="mut sm">El expediente se abre solo al marcar un lead como Vendido</span></div>
+    <div class="kpis">${k(P.length, 'Autos entregados')}${k(pront, 'Servicio en 30 días', pront ? 'warn' : '')}${k(atras, 'Servicio atrasado', atras ? 'bad' : '')}${k(con1, 'Ya regresaron a servicio', 'ok')}${k(prom, `Calificación (${cal.length})`)}${k(sinP, 'Sin permiso de mensajes', sinP ? 'warn' : '')}</div>
+    ${P.length ? `<div class="tw"><table><thead><tr><th>Cliente</th><th>Auto</th><th>Entrega</th><th>Próximo servicio</th><th>Seguimiento</th><th>Encuesta</th></tr></thead><tbody>
+    ${P.map(a => { const d = diasA(a.proximo), e = a.encuestas.find(x => x.calificacion) || a.encuestas[0], rc = a.recordatorio;
+      return `<tr class="pvr" data-id="${a.id}" tabindex="0" style="cursor:pointer"><td><b>${esc(a.cliente || 'Sin nombre')}</b><div class="mut sm">${esc(a.folio)} · ${esc(a.asesor || '')}</div></td><td>${esc([a.modelo, a.version, a.anio].filter(Boolean).join(' ') || '—')}</td><td>${fD(a.fecha_entrega)}</td>
+      <td>${fD(a.proximo)}<div><span class="badge ${d < 0 ? 'bad' : d <= 30 ? 'warn' : ''}">${d < 0 ? `atrasado ${-d} d` : `en ${d} d`}</span></div></td>
+      <td>${a.baja ? '<span class="badge bad">pidió baja</span>' : !a.acepta_at ? '<span class="badge warn">falta permiso</span>' : a.cita ? `<span class="badge ok">cita: ${esc(a.cita.preferencia || fDT(a.cita.inicio))}</span>` : rc ? `<span class="badge ${noSalio(rc) ? 'bad' : ''}">${noSalio(rc) ? 'recordatorio no salió' : REC_TXT[rc.estado]}</span>` : '<span class="mut sm">al día</span>'}</td>
+      <td>${!e ? '—' : e.calificacion ? `<span class="badge ${e.calificacion >= 4 ? 'ok' : 'bad'}">${e.calificacion} de 5</span>` : `<span class="mut sm">${noSalio(e) ? 'no salió' : e.estado === 'programada' ? 'sale ' + fD(e.enviar_at) : esc(e.estado)}</span>`}</td></tr>`; }).join('')}</tbody></table></div>`
+    : '<div class="empty">Aún no hay autos entregados. Mueve un lead a Vendido en el Tablero y aquí aparece su expediente.</div>'}`;
+  document.querySelectorAll('.pvr').forEach(t => { t.onclick = () => abrirExpediente(t.dataset.id); t.onkeydown = (e) => { if (e.key === 'Enter') t.click(); }; });
+}
+function abrirExpediente(id) {
+  const a = (S.pv || []).find(x => x.id === id); if (!a) return;
+  const host = $('drawerHost'), cerrar = () => { host.innerHTML = ''; };
+  const inp = (l, f, v, t = 'text', x = '') => `<label>${l}<input type="${t}" data-p="${f}" value="${esc(v ?? '')}" ${x}></label>`;
+  const num = 'min="0" inputmode="numeric"';
+  host.innerHTML = `<div class="scrim" id="scrim"></div><aside class="drawer">
+    <div class="row"><h2 style="margin:0">${esc(a.cliente || 'Sin nombre')} <span class="mut">· ${esc(a.folio)}</span></h2><span class="sp"></span><button class="btn" id="cerrar">Cerrar</button></div>
+    <div class="mut">${esc(a.whatsapp || 'sin teléfono')} · asesor ${esc(a.asesor || '—')} · próximo servicio <b>${fD(a.proximo)}</b></div>
+    ${a.baja ? '<div class="msg bad" style="margin-top:10px">El cliente pidió no recibir mensajes.</div>' : ''}
+    ${a.cita ? `<div class="msg ok" style="margin-top:10px">Pidió cita de servicio: ${esc(a.cita.preferencia || fDT(a.cita.inicio))}</div>` : ''}
+    <div class="sec" style="margin-top:14px"><h3>Expediente</h3><div class="fgrid" id="fAuto">
+      ${inp('Modelo', 'modelo', a.modelo)}${inp('Versión', 'version', a.version)}${inp('Año', 'anio', a.anio, 'number', 'min="1950" max="2100"')}${inp('Placas', 'placas', a.placas)}
+      ${inp('Fecha de entrega', 'fecha_entrega', a.fecha_entrega, 'date')}${inp('Kilometraje al entregar', 'km_inicial', a.km_inicial, 'number', num)}${inp('Kilómetros por mes (estimado)', 'km_mes', a.km_mes, 'number', num)}
+      ${inp('Servicio cada (meses)', 'intervalo_meses', a.intervalo_meses, 'number', num)}${inp('Servicio cada (km)', 'intervalo_km', a.intervalo_km, 'number', num)}${inp('Garantía hasta', 'garantia_hasta', a.garantia_hasta, 'date')}${inp('Crédito termina', 'credito_hasta', a.credito_hasta, 'date')}${inp('Notas', 'notas', a.notas)}</div>
+      <label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="pvAcepta" ${a.acepta_at ? 'checked' : ''} style="width:auto;margin-top:3px"> <span>El cliente aceptó recibir recordatorios y encuestas por WhatsApp</span></label>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="pvGuardar">Guardar</button></div></div>
+    <div class="sec"><h3>Mensajes</h3><div class="mut sm" style="margin-bottom:10px">Salen solos: encuesta 3 días después de la entrega y recordatorio 15 días antes del servicio. También puedes mandarlos ahora.</div>
+      <div class="row"><button class="btn" data-env="encuesta">Enviar encuesta ahora</button><button class="btn" data-env="recordatorio">Enviar recordatorio ahora</button></div>
+      ${a.recordatorio ? `<div class="sm" style="margin-top:10px">Recordatorio: ${REC_TXT[a.recordatorio.estado]}${a.recordatorio.envio_estado ? ` · WhatsApp ${esc(a.recordatorio.envio_estado)}` : ''}${a.recordatorio.envio_error ? ` (${esc(a.recordatorio.envio_error)})` : ''}</div>` : ''}
+      ${a.encuestas.map(e => `<div class="sm" style="margin-top:8px">Encuesta de ${esc(e.motivo)}: ${e.calificacion ? `<b>${e.calificacion} de 5</b>` : esc(e.estado)}${e.envio_estado && !e.calificacion ? ` · WhatsApp ${esc(e.envio_estado)}` : ''}${e.comentario ? ` · “${esc(e.comentario)}”` : ''}</div>`).join('')}</div>
+    <div class="sec"><h3>Registrar servicio</h3><div class="fgrid" id="fServ"><label>Fecha<input type="date" id="svF" value="${hoyMX()}" max="${hoyMX()}"></label><label>Kilometraje<input type="number" id="svK" ${num}></label><label>Tipo<input type="text" id="svT" value="Mantenimiento"></label><label>Costo (MXN)<input type="number" id="svC" min="0" step="0.01"></label></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="svBtn">Registrar servicio</button></div>
+      ${a.servicios.map(v => `<div class="it" style="cursor:default"><div class="tx"><b>${esc(v.tipo)}</b><span class="mut sm">${fD(v.fecha)}${v.km != null ? ' · ' + Number(v.km).toLocaleString('es-MX') + ' km' : ''}</span></div>${v.costo != null ? `<span class="badge">$${Number(v.costo).toLocaleString('es-MX')}</span>` : ''}</div>`).join('') || '<div class="mut sm" style="margin-top:10px">Sin servicios registrados.</div>'}</div></aside>`;
+  $('scrim').onclick = cerrar; $('cerrar').onclick = cerrar;
+  const listo = async (t) => { toast(t); await cargarPosventa(); if (S.tab === 'posventa') await vPosventa(); abrirExpediente(id); };
+  const rpc = async (b, fn, args) => { b.disabled = true; const { data, error } = await sb.rpc(fn, args); b.disabled = false; if (error) { toast('No se pudo: ' + error.message); return null; } return data; };
+  const datos = () => { const o = { acepta: $('pvAcepta').checked }; document.querySelectorAll('#fAuto [data-p]').forEach(i => o[i.dataset.p] = i.value.trim()); return o; };
+  $('pvGuardar').onclick = async (e) => { const r = await rpc(e.target, 'mv_auto_guardar', { p_auto: id, p: datos() }); if (r) listo('Guardado. Próximo servicio: ' + fD(r.proximo)); };
+  document.querySelectorAll('[data-env]').forEach(b => b.onclick = async () => { if (!confirm(`¿Enviar ${b.dataset.env === 'encuesta' ? 'la encuesta' : 'el recordatorio'} a ${a.cliente || a.folio} por WhatsApp?`)) return; const r = await rpc(b, 'mv_posventa_enviar', { p_auto: id, p_tipo: b.dataset.env }); if (r) listo('En camino. Sale en menos de un minuto.'); });
+  $('svBtn').onclick = async (e) => { const r = await rpc(e.target, 'mv_servicio_registrar', { p_auto: id, p_fecha: $('svF').value || null, p_km: $('svK').value === '' ? null : +$('svK').value, p_tipo: $('svT').value, p_costo: $('svC').value === '' ? null : +$('svC').value }); if (r) listo('Servicio registrado. Próximo: ' + fD(r.proximo)); };
 }
 
 /* ---------- WhatsApp / envíos ---------- */

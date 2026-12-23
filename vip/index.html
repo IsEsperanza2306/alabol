@@ -2031,15 +2031,6 @@
             fuente: 'matchmaker_v2'
         };
 
-        // Lead already saved in step 5 unlock — update it with match results
-        if (savedLeadId) {
-            try {
-                await supabaseClient.from('leads_matchmaker')
-                    .update({ matches_iniciales: likedCars.length })
-                    .eq('id', savedLeadId);
-            } catch (e) { console.warn('Lead update failed:', e); }
-        }
-
         // Notify owner via Edge Function — wait 2s for swipe updates to finish writing to DB
         if (savedLeadId) {
             setTimeout(() => {
@@ -2202,22 +2193,23 @@
 
             // Save lead to Supabase immediately and capture the ID
             try {
-                const { data: insertedLead, error } = await supabaseClient
+                // El id se genera aquí: el público no puede leer la tabla de leads
+                const nuevoId = crypto.randomUUID();
+                const { error } = await supabaseClient
                     .from('leads_matchmaker')
                     .insert([{
+                        id: nuevoId,
                         nombre: formData.nombre, whatsapp: formData.whatsapp, ciudad: formData.ciudad,
                         email: formData.email, tipo_vehiculo: formData.carroceria, marcas: formData.marcas,
                         anio_min: parseInt(formData.anioDesde) || null, anio_max: parseInt(formData.anioHasta) || null,
                         presupuesto_min: formData.presupuestoMin, presupuesto_max: formData.presupuestoMax,
                         dinero_listo: formData.dineroStatus, prioridad: formData.urgencia,
                         uso_auto: formData.proposito, caracteristicas: formData.greenFlags
-                    }])
-                    .select('id')
-                    .single();
+                    }]);
                 if (error) {
                     console.error('Lead insert error:', error);
-                } else if (insertedLead) {
-                    savedLeadId = insertedLead.id;
+                } else {
+                    savedLeadId = nuevoId;
                     console.log('Lead saved with ID:', savedLeadId);
                 }
                 trackGA('lead_submitted', { presupuesto_max: formData.presupuestoMax, marcas: formData.marcas.join(', ') });

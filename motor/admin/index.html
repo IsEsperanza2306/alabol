@@ -300,6 +300,8 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
     <span id="tabInd"></span>
     <button data-t="resumen" class="on">Resumen</button>
     <button data-t="tablero">Tablero</button>
+    <button data-t="tomas">Autos a cuenta</button>
+    <button data-t="precios">Precios</button>
     <button data-t="midia">Mi día</button>
     <button data-t="seguimiento">Seguimiento</button>
     <button data-t="leads">Leads</button>
@@ -371,7 +373,7 @@ async function boot() {
   S.rol = adm ? 'admin' : 'gerente'; S.agencias = ags;
   let guardada = ''; try { guardada = localStorage.getItem('mvag') || ''; } catch (e) {}
   S.ag = ags.includes(guardada) ? guardada : (adm ? '' : ags[0]);
-  document.querySelectorAll('#tabs [data-t=agencias],#tabs [data-t=envios]').forEach(b => b.classList.toggle('hide', S.rol !== 'admin'));
+  document.querySelectorAll('#tabs [data-t=agencias],#tabs [data-t=envios],#tabs [data-t=precios]').forEach(b => b.classList.toggle('hide', S.rol !== 'admin'));
   pintarAgSel();
   $('who').textContent = data.session.user.email + (adm ? '' : ' · gerente');
   show('vApp');
@@ -468,6 +470,8 @@ const leadsEnRango = () => S.leads.filter(l => new Date(l.created_at) >= new Dat
 function render() {
   if (S.tab === 'resumen') return vResumen();
   if (S.tab === 'tablero') return vTablero();
+  if (S.tab === 'tomas') return vTomas();
+  if (S.tab === 'precios') return vPrecios();
   if (S.tab === 'midia') return vMiDia();
   if (S.tab === 'seguimiento') return vSeguimiento();
   if (S.tab === 'posventa') return vPosventa();
@@ -965,6 +969,61 @@ function abrirExpediente(id) {
   $('pvGuardar').onclick = async (e) => { const r = await rpc(e.target, 'mv_auto_guardar', { p_auto: id, p: datos() }); if (r) listo('Guardado. Próximo servicio: ' + fD(r.proximo)); };
   document.querySelectorAll('[data-env]').forEach(b => b.onclick = async () => { if (!confirm(`¿Enviar ${b.dataset.env === 'encuesta' ? 'la encuesta' : 'el recordatorio'} a ${a.cliente || a.folio} por WhatsApp?`)) return; const r = await rpc(b, 'mv_posventa_enviar', { p_auto: id, p_tipo: b.dataset.env }); if (r) listo('En camino. Sale en menos de un minuto.'); });
   $('svBtn').onclick = async (e) => { const r = await rpc(e.target, 'mv_servicio_registrar', { p_auto: id, p_fecha: $('svF').value || null, p_km: $('svK').value === '' ? null : +$('svK').value, p_tipo: $('svT').value, p_costo: $('svC').value === '' ? null : +$('svC').value }); if (r) listo('Servicio registrado. Próximo: ' + fD(r.proximo)); };
+}
+
+/* ---------- autos a cuenta ---------- */
+async function vTomas() {
+  $('content').innerHTML = '<div class="empty">Cargando…</div>';
+  const { data, error } = await sb.from('mv_tomas').select('*, mv_toma_fotos(ruta,estado)').order('created_at', { ascending: false }).limit(100);
+  if (S.tab !== 'tomas') return;
+  if (error) { $('content').innerHTML = `<div class="msg bad">${esc(error.message)}</div>`; return; }
+  const ids = new Set(S.asesores.map(a => a.id));
+  const T = S.ag ? data.filter(t => ids.has(t.asesor_id)) : data;
+  const rutas = T.flatMap(t => (t.mv_toma_fotos || []).filter(f => f.estado === 'guardada' && f.ruta).map(f => f.ruta));
+  const url = {};
+  if (rutas.length) {
+    const r = await sb.storage.from('tomas').createSignedUrls(rutas, 3600);
+    (r.data || []).forEach(x => { if (x.signedUrl) url[x.path] = x.signedUrl; });
+    if (S.tab !== 'tomas') return;
+  }
+  $('content').innerHTML = `<div class="row"><h2 style="margin:0">Autos a cuenta</h2><span class="sp"></span><span class="mut sm">${T.length} registro(s)</span></div>` + (T.map(t => {
+    const l = S.allLeads.find(x => x.id === t.lead_id) || {};
+    const fotos = t.mv_toma_fotos || [], listas = fotos.filter(f => url[f.ruta]);
+    const datos = [t.anio, t.marca, t.modelo, t.version].filter(Boolean).join(' ') || t.descripcion || 'Sin descripción';
+    return `<div class="sec" style="margin-top:14px"><h3>${esc(t.folio)} · ${esc(datos)} <span class="badge ${t.estado === 'completa' ? 'ok' : 'warn'}">${esc(t.estado)}</span></h3>
+      <div class="mut sm">${esc(l.nombre || 'Sin nombre')} · asesor: ${esc(asesorNombre(t.asesor_id))} · ${t.km != null ? esc(Number(t.km).toLocaleString('es-MX')) + ' km' : 'sin kilometraje'} · ${fDT(t.created_at)}</div>
+      ${t.estado_declarado ? `<div class="sm" style="margin-top:4px">${esc(t.estado_declarado)}</div>` : ''}
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">${listas.map(f => `<a href="${esc(url[f.ruta])}" target="_blank" rel="noopener noreferrer"><img src="${esc(url[f.ruta])}" alt="Foto de ${esc(t.folio)}" loading="lazy" style="width:120px;height:90px;object-fit:cover;border-radius:8px"></a>`).join('') || '<span class="mut sm">Sin fotos guardadas.</span>'}</div>
+      ${fotos.length > listas.length ? `<div class="mut sm">${fotos.length - listas.length} foto(s) pendientes o con error.</div>` : ''}
+      ${S.rol === 'admin' ? `<div class="row" style="margin-top:10px"><button class="btn tprecio" data-q="${esc([t.marca, t.modelo].filter(Boolean).join(' ') || t.descripcion || '')}" data-a="${esc(t.anio || '')}">Ver precio de guía</button></div>` : ''}</div>`;
+  }).join('') || '<div class="empty">Todavía no hay autos a cuenta.</div>');
+  document.querySelectorAll('.tprecio').forEach(b => b.onclick = () => { S.pq = { q: b.dataset.q, anio: b.dataset.a }; document.querySelector('#tabs [data-t=precios]').click(); });
+}
+
+/* ---------- precios de guía (solo administrador) ---------- */
+function vPrecios() {
+  if (S.rol !== 'admin') { $('content').innerHTML = '<div class="empty">Solo el administrador consulta precios.</div>'; return; }
+  const p = S.pq || { q: '', anio: '' };
+  $('content').innerHTML = `<div class="row"><h2 style="margin:0">Precios de guía</h2><span class="sp"></span><span class="mut sm">Diciembre 2026 · solo uso interno</span></div>
+    <form id="fPrecio" class="row" style="margin:12px 0;flex-wrap:wrap">
+      <input type="text" id="pq" placeholder="Marca y modelo, ej. nissan versa" value="${esc(p.q)}" style="flex:1;min-width:220px">
+      <input type="text" id="pa" inputmode="numeric" placeholder="Año" value="${esc(p.anio)}" style="width:90px">
+      <button class="btn" type="submit">Buscar</button></form><div id="pres"></div>`;
+  const buscar = async () => {
+    S.pq = { q: $('pq').value.trim(), anio: $('pa').value.trim() };
+    const palabras = S.pq.q.split(/\s+/).map(w => w.replace(/[^\p{L}\p{N}./-]/gu, '')).filter(Boolean);
+    if (!palabras.length) { $('pres').innerHTML = '<div class="empty">Escribe una marca o modelo.</div>'; return; }
+    let c = sb.from('mv_guia_precios').select('marca,modelo,anio,tipo,puertas,version,venta,compra').order('anio', { ascending: false }).order('marca').order('modelo').order('version').limit(100);
+    palabras.forEach(w => { c = c.or(`marca.ilike."%${w}%",modelo.ilike."%${w}%",version.ilike."%${w}%"`); });
+    if (/^\d{4}$/.test(S.pq.anio)) c = c.eq('anio', +S.pq.anio);
+    const { data, error } = await c;
+    if (S.tab !== 'precios' || !$('pres')) return;
+    const pesos = (n) => '$' + Number(n).toLocaleString('es-MX');
+    $('pres').innerHTML = error ? `<div class="msg bad">${esc(error.message)}</div>` : !data.length ? '<div class="empty">Sin resultados.</div>' :
+      `<div class="tw"><table><thead><tr><th>Año</th><th>Auto</th><th>Versión</th><th>Compra</th><th>Venta</th></tr></thead><tbody>${data.map(r => `<tr><td>${r.anio}</td><td>${esc(r.marca)} ${esc(r.modelo)}<div class="mut sm">${esc(r.tipo)}${r.puertas ? ' · ' + esc(r.puertas) + ' puertas' : ''}</div></td><td>${esc(r.version)}</td><td>${pesos(r.compra)}</td><td>${pesos(r.venta)}</td></tr>`).join('')}</tbody></table></div>${data.length === 100 ? '<div class="mut sm">Se muestran 100. Agrega el año o la versión.</div>' : ''}`;
+  };
+  $('fPrecio').onsubmit = (e) => { e.preventDefault(); buscar(); };
+  if (p.q) buscar();
 }
 
 /* ---------- WhatsApp / envíos ---------- */

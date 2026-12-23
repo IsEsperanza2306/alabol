@@ -334,10 +334,10 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
 
 <section id="vLogin" class="login hide">
   <div class="brand"><img class="logo" src="../../logo-circular.png" alt="Alabol"><div><h1>Motor de ventas</h1><small>PANEL DE CONTROL</small></div></div>
-  <div class="mut">Acceso para administradores y agencias</div>
+  <div class="mut">Acceso para administradores, agencias y asesores</div>
   <form id="fLogin">
-    <input type="email" id="email" placeholder="tu correo" autocomplete="username" required>
-    <input type="password" id="pass" placeholder="contraseña" autocomplete="current-password" style="margin-top:8px">
+    <input type="text" id="email" placeholder="correo o usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <input type="password" id="pass" placeholder="contraseña o PIN" autocomplete="current-password" style="margin-top:8px">
     <button class="btn pri" style="width:100%;margin-top:8px" id="btnLogin">Entrar</button>
     <button type="button" class="btn" style="width:100%;margin-top:8px" id="btnGoogle">Entrar con Google</button>
     <button type="button" class="btn" style="width:100%;margin-top:8px" id="btnLink">Enviarme enlace de acceso (sin contraseña)</button>
@@ -347,7 +347,7 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
 
 <section id="vNoAccess" class="login hide">
   <h1>Sin acceso</h1>
-  <p class="mut">Esta cuenta no es administradora del motor de ventas.</p>
+  <p class="mut">Esta cuenta no tiene acceso al motor de ventas.</p>
   <button class="btn" id="btnOut1">Salir</button>
 </section>
 
@@ -429,14 +429,20 @@ async function boot() {
   let ags;
   if (adm) ags = S.agenciasRows.map(x => x.nombre);
   else { const m = await sb.from('mv_negocio_miembros').select('agencia'); ags = (m.data || []).map(x => x.agencia); }
-  if (!adm && !ags.length) return show('vNoAccess');
-  S.rol = adm ? 'admin' : 'gerente'; S.agencias = ags;
+  S.yo = null;
+  if (!adm && !ags.length) {
+    const yo = await sb.from('mv_asesores').select('id,nombre,activo').eq('user_id', data.session.user.id).limit(1);
+    S.yo = (yo.data || []).find(x => x.activo) || null;
+    if (!S.yo) return show('vNoAccess');
+  }
+  S.rol = adm ? 'admin' : ags.length ? 'gerente' : 'asesor'; S.agencias = ags;
   let guardada = ''; try { guardada = localStorage.getItem('mvag') || ''; } catch (e) {}
   S.ag = ags.includes(guardada) ? guardada : (adm ? '' : ags[0]);
   pintarNav();
   pintarAgSel();
-  $('who').textContent = data.session.user.email + (adm ? '' : ' · gerente');
-  $('inicial').textContent = ini(data.session.user.email); $('yo').title = data.session.user.email;
+  const nombre = S.yo ? S.yo.nombre : data.session.user.email;
+  $('who').textContent = nombre + (S.rol === 'gerente' ? ' · gerente' : '');
+  $('inicial').textContent = ini(nombre); $('yo').title = nombre;
   show('vApp');
   await loadAll();
 }
@@ -452,10 +458,20 @@ $('fLogin').addEventListener('submit', async (e) => {
   e.preventDefault();
   const b = $('btnLogin'); b.disabled = true;
   if (!$('pass').value) { lmsg('Escribe tu contraseña, o usa Google o el enlace por correo.', false); b.disabled = false; return; }
-  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
-  if (error) lmsg('No se pudo entrar: ' + error.message, false);
+  const quien = $('email').value.trim();
+  if (quien.includes('@')) {
+    const { error } = await sb.auth.signInWithPassword({ email: quien, password: $('pass').value });
+    if (error) lmsg('No se pudo entrar: ' + error.message, false);
+  } else await entrarConPin(quien, $('pass').value);
   b.disabled = false;
 });
+/* Usuario + PIN: la función del servidor valida el PIN (con bloqueo por intentos) y devuelve la sesión. */
+async function entrarConPin(usuario, pin) {
+  const { data, error } = await sb.functions.invoke('mv-pin-login', { body: { usuario, pin } });
+  if (error) { let m = 'No se pudo entrar. Revisa tu conexión.'; try { m = (await error.context.json()).error || m; } catch (x) {} return lmsg(m, false); }
+  const r = await sb.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+  if (r.error) lmsg('No se pudo entrar: ' + r.error.message, false);
+}
 $('btnGoogle').onclick = async () => {
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
   if (error) lmsg('Google no está disponible: ' + error.message, false);
@@ -486,7 +502,7 @@ async function loadAll() {
     sb.from('mv_leads').select('*').order('created_at', { ascending: false }).limit(1000),
     sb.from('mv_eventos').select('id,lead_id,asesor_id,tipo,sesion,datos,created_at').gte('created_at', desde).order('created_at', { ascending: false }).limit(5000),
     sb.from('mv_envios').select('id,asesor_id,estado,tipo,plantilla,destinatario_tipo,destinatario_nombre,telefono,texto,error,http,lead_id,created_at,aceptado_at,final_at').order('created_at', { ascending: false }).limit(300),
-    sb.rpc('mv_metricas', { p_asesor: null, p_dias: S.dias, p_agencia: S.ag || null }),
+    sb.rpc('mv_metricas', { p_asesor: S.rol === 'asesor' ? S.yo.id : null, p_dias: S.dias, p_agencia: S.ag || null }),
     sb.from('mv_tareas').select('id,asesor_id,lead_id,tipo,titulo,vence_at').is('hecha_at', null).is('cancelada_at', null).order('vence_at').limit(2000),
   ]);
   const fallo = [a, l, ev, en, ta].find(x => x.error);
@@ -516,7 +532,7 @@ const NAV = {
   admin: [
     ['hoy', 'Hoy', [['resumen', 'Resumen'], ['midia', 'Pendientes'], ['seguimiento', 'Ritmo del equipo']]],
     ['clientes', 'Clientes', [['tablero', 'Tablero'], ['leads', 'Lista'], ['posventa', 'Postventa']]],
-    ['autos', 'Autos', [['tomas', 'A cuenta'], ['precios', 'Precios de guía']]],
+    ['autos', 'Autos', [['tomas', 'A cuenta'], ['precios', 'Precios']]],
     ['reportes', 'Reportes', [['reportes', 'Reportes']]],
     ['equipo', 'Agencias', [['agencias', 'Agencias'], ['asesores', 'Asesores']]],
     ['whatsapp', 'WhatsApp', [['envios', 'Envíos']]],
@@ -708,7 +724,7 @@ function kcard(l) {
     <div class="t1">${avatar(l.asesor_id, true)}<b>${esc(l.nombre || 'Sin nombre')}</b><span class="mut sm">${esc(l.folio)}</span></div>
     <div class="mod">${esc([l.modelo, l.version].filter(Boolean).join(' · ') || 'Sin modelo')}</div>
     <div class="meta"><span class="heat ${hot ? 'h' : ''}" title="Calor ${l.calor ?? 0}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= heat ? 'on' : ''}"></i>`).join('')}</span>${sla}<span class="mut sm">${esc(l.red || '')} · hace ${ago(l.created_at)}</span></div>
-    <div class="mv"><select class="mvE" data-id="${l.id}">${etOpts}</select><select class="mvA" data-id="${l.id}"><option value="">Asesor…</option>${asOpts}</select></div></div>`;
+    <div class="mv"><select class="mvE" data-id="${l.id}">${etOpts}</select>${S.rol === 'asesor' ? '' : `<select class="mvA" data-id="${l.id}"><option value="">Asesor…</option>${asOpts}</select>`}</div></div>`;
 }
 function vTablero() {
   const f = S.kbAs, hace30 = Date.now() - 30 * 86400000;
@@ -717,9 +733,9 @@ function vTablero() {
   const activos = S.asesores.filter(a => a.activo), cnt = (id) => S.leads.filter(l => l.asesor_id === id && abierto(l)).length;
   const sinAsesor = S.leads.filter(l => abierto(l) && !S.asesores.some(a => a.id === l.asesor_id && a.activo)).length;
   $('content').innerHTML = `
-    <div class="row"><h2 style="margin:0">Tablero de leads</h2><span class="sp"></span><span class="mut sm">${base.length} tarjeta(s)${sinAsesor ? ` · <b style="color:var(--bad)">${sinAsesor} sin asesor activo</b>` : ''}</span></div>
-    <div class="hint">Arrastra una tarjeta a otra columna para cambiar su etapa, o suéltala sobre un asesor para asignarla. Toca un asesor para filtrar. Vendidos y perdidos muestran los últimos 30 días.</div>
-    <div class="strip"><div class="chip ${!f ? 'on' : ''}" data-f=""><b>Todos</b><span class="n">${S.leads.filter(abierto).length} abiertos</span></div>${activos.map(a => `<div class="chip ${f === a.id ? 'on' : ''}" data-f="${a.id}" data-a="${a.id}">${avatar(a.id)}<b>${esc(a.nombre.split(' ')[0])}</b><span class="n">${cnt(a.id)} ${cnt(a.id) === 1 ? 'abierto' : 'abiertos'}</span></div>`).join('')}</div>
+    <div class="row"><h2 style="margin:0">${S.rol === 'asesor' ? 'Mis clientes' : 'Tablero de leads'}</h2><span class="sp"></span><span class="mut sm">${base.length} tarjeta(s)${sinAsesor ? ` · <b style="color:var(--bad)">${sinAsesor} sin asesor activo</b>` : ''}</span></div>
+    ${S.rol === 'asesor' ? '<div class="hint">Cambia la etapa de cada cliente arrastrando su tarjeta o con el selector. Vendidos y perdidos muestran los últimos 30 días.</div>' : `<div class="hint">Arrastra una tarjeta a otra columna para cambiar su etapa, o suéltala sobre un asesor para asignarla. Toca un asesor para filtrar. Vendidos y perdidos muestran los últimos 30 días.</div>
+    <div class="strip"><div class="chip ${!f ? 'on' : ''}" data-f=""><b>Todos</b><span class="n">${S.leads.filter(abierto).length} abiertos</span></div>${activos.map(a => `<div class="chip ${f === a.id ? 'on' : ''}" data-f="${a.id}" data-a="${a.id}">${avatar(a.id)}<b>${esc(a.nombre.split(' ')[0])}</b><span class="n">${cnt(a.id)} ${cnt(a.id) === 1 ? 'abierto' : 'abiertos'}</span></div>`).join('')}</div>`}
     <div class="kb">${cols.map(e => { const it = base.filter(l => l.etapa === e); return `<div class="col" data-e="${e}" style="--c:${ETAPA_COL[e] || '#98a2b3'}"><div class="ch"><b>${esc(ETAPA_TXT[e] || e)}</b><span class="ct">${it.length}</span></div>${it.map(kcard).join('') || '<div class="mut sm" style="padding:16px 6px;text-align:center">Suelta un lead aquí</div>'}</div>`; }).join('')}</div>`;
   const quitarOver = () => document.querySelectorAll('.over').forEach(x => x.classList.remove('over'));
   document.querySelectorAll('.kcard').forEach(c => {
@@ -1139,7 +1155,7 @@ async function vTomas() {
       ${fotos.length > listas.length ? `<div class="mut sm">${fotos.length - listas.length} foto(s) pendientes o con error.</div>` : ''}
       ${analisisHTML(t.analisis)}
       <div class="row" style="margin-top:10px">${listas.length ? `<button class="btn tfoto" data-id="${esc(t.id)}">${t.analisis ? 'Volver a analizar' : 'Analizar fotos'}</button>` : ''}</div>
-      ${S.rol === 'admin' ? `<div class="valor" data-t="${esc(t.id)}"><span class="mut sm">Buscando el valor de guía…</span></div>` : ''}</div>`;
+      ${S.rol === 'admin' ? `<div class="valor" data-t="${esc(t.id)}"><span class="mut sm">Buscando el precio de referencia…</span></div>` : ''}</div>`;
   }).join('') || '<div class="empty">Todavía no hay autos a cuenta.</div>');
   document.querySelectorAll('.valor').forEach(box => valorGuia(box, T.find(t => String(t.id) === box.dataset.t)));
   document.querySelectorAll('.tfoto').forEach(b => b.onclick = async () => {
@@ -1177,13 +1193,13 @@ async function valorGuia(box, t) {
   const abrir = `<button class="btn tprecio">Abrir en precios</button>`;
   const enlazar = () => { box.querySelector('.tprecio').onclick = () => { S.pq = { q, anio: String(anio) }; ir('precios'); }; };
   if (error || !filas || !filas.length) {
-    box.innerHTML = `<div class="row" style="margin:10px 0 0"><span class="mut sm">${error ? 'No se pudo leer la guía: ' + esc(error.message) : !anio ? 'Falta el año del auto para buscar su valor.' : 'La guía no tiene este modelo y año.'}</span>${abrir}</div>`;
+    box.innerHTML = `<div class="row" style="margin:10px 0 0"><span class="mut sm">${error ? 'No se pudieron leer los precios: ' + esc(error.message) : !anio ? 'Falta el año del auto para buscar su valor.' : 'No hay precio de referencia para este modelo y año.'}</span>${abrir}</div>`;
     return enlazar();
   }
   const todas = filas;
   box.innerHTML = `<div class="vg"><div><small>Valor de toma</small><b class="vc"></b></div><div><small>Valor de venta</small><b class="vv"></b></div></div>
     <div class="row" style="margin:8px 0 0">${todas.length > 1 ? `<select class="vs" aria-label="Versión del auto"><option value="">Todas las versiones (${todas.length})</option>${todas.map((f, i) => `<option value="${i}">${esc(`${f.modelo} · ${f.version}${f.puertas ? ' · ' + f.puertas + ' puertas' : ''} · ${pesos(f.compra)}`)}</option>`).join('')}</select>` : `<span class="sm">${esc(`${todas[0].marca} ${todas[0].modelo} · ${todas[0].version}`)}</span>`}${abrir}</div>
-    <div class="mut sm" style="margin-top:6px">Referencia de la guía ${esc(anio)}, sin ajustar por kilometraje ni estado del auto.</div>`;
+    <div class="mut sm" style="margin-top:6px">Precios solo de referencia. Para un avalúo certero, contáctanos o contacta a tu vendedor.</div>`;
   const pintar = () => { box.querySelector('.vc').textContent = rango('compra'); box.querySelector('.vv').textContent = rango('venta'); };
   const sel = box.querySelector('.vs');
   if (sel) sel.onchange = () => { filas = sel.value === '' ? todas : [todas[+sel.value]]; pintar(); };
@@ -1214,10 +1230,11 @@ async function palabrasDeAuto(texto) {
 function vPrecios() {
   if (S.rol !== 'admin') { $('content').innerHTML = '<div class="empty">Solo el administrador consulta precios.</div>'; return; }
   const p = S.pq || { q: '', anio: '' };
-  $('content').innerHTML = `<div class="row"><h2 style="margin:0">Precios de guía</h2><span class="sp"></span><span class="mut sm">Diciembre 2026 · solo uso interno</span></div>
+  $('content').innerHTML = `<div class="row"><h2 style="margin:0">Precios de referencia</h2><span class="sp"></span><span class="mut sm">Diciembre 2026</span></div>
+    <div class="hint">Precios solo de referencia. Para un avalúo certero, contáctanos o contacta a tu vendedor.</div>
     <div class="sec"><h3>Cotizador interno</h3>
       <div class="fgrid cot">
-        <label>Marca<select id="cMarca" disabled><option>Cargando la guía…</option></select></label>
+        <label>Marca<select id="cMarca" disabled><option>Cargando precios…</option></select></label>
         <label>Modelo<select id="cModelo" disabled></select></label>
         <label>Año<select id="cAnio" disabled></select></label>
         <label>Versión<select id="cVersion" disabled></select></label></div>
@@ -1237,7 +1254,7 @@ function vPrecios() {
     const { data, error } = await c;
     if (S.tab !== 'precios' || !$('pres')) return;
     const pesos = (n) => '$' + Number(n).toLocaleString('es-MX');
-    $('pres').innerHTML = error ? `<div class="msg bad">${esc(error.message)}</div>` : !data.length ? '<div class="empty">Sin resultados. A la guía cargada le faltan algunos años y modelos: prueba sin el año o revisa el PDF.</div>' :
+    $('pres').innerHTML = error ? `<div class="msg bad">${esc(error.message)}</div>` : !data.length ? '<div class="empty">Sin resultados. Faltan algunos años y modelos: prueba sin el año.</div>' :
       `<div class="tw"><table><thead><tr><th>Año</th><th>Auto</th><th>Versión</th><th>Compra</th><th>Venta</th></tr></thead><tbody>${data.map(r => `<tr><td>${r.anio}</td><td>${esc(r.marca)} ${esc(r.modelo)}<div class="mut sm">${esc(r.tipo)}${r.puertas ? ' · ' + esc(r.puertas) + ' puertas' : ''}</div></td><td>${esc(r.version)}</td><td>${pesos(r.compra)}</td><td>${pesos(r.venta)}</td></tr>`).join('')}</tbody></table></div>${data.length === 100 ? '<div class="mut sm">Se muestran 100. Agrega el año o la versión.</div>' : ''}`;
   };
   $('fPrecio').onsubmit = (e) => { e.preventDefault(); buscar(); };
@@ -1259,7 +1276,7 @@ async function leerGuia() {
 async function cotizador() {
   let G;
   try { G = await leerGuia(); }
-  catch (e) { if ($('cRes')) $('cRes').innerHTML = `<div class="msg bad">No se pudo leer la guía: ${esc(e.message)}</div>`; return; }
+  catch (e) { if ($('cRes')) $('cRes').innerHTML = `<div class="msg bad">No se pudieron leer los precios: ${esc(e.message)}</div>`; return; }
   if (S.tab !== 'precios' || !$('cMarca')) return;
   const sel = S.cot || (S.cot = { marca: '', modelo: '', anio: '', version: '' });
   const pesos = (n) => '$' + Number(n).toLocaleString('es-MX');
@@ -1285,7 +1302,7 @@ async function cotizador() {
     if (!filas.length) { $('cRes').innerHTML = `<div class="mut sm" style="margin-top:10px">Elige marca, modelo, año y versión para ver el valor.</div>`; return; }
     const rango = (v) => { const a = Math.min(...v), b = Math.max(...v); return a === b ? pesos(a) : `${pesos(a)} a ${pesos(b)}`; };
     $('cRes').innerHTML = `<div class="vg"><div><small>Valor de toma</small><b>${rango(filas.map(f => +f.compra))}</b></div><div><small>Valor de venta</small><b>${rango(filas.map(f => +f.venta))}</b></div><div><small>Diferencia</small><b>${rango(filas.map(f => f.venta - f.compra))}</b></div></div>
-      <div class="mut sm" style="margin-top:8px">${esc(`${sel.marca} ${sel.modelo} ${sel.anio} · ${sel.version}`)}. Referencia de la guía, sin ajustar por kilometraje ni estado del auto.</div>`;
+      <div class="mut sm" style="margin-top:8px">${esc(`${sel.marca} ${sel.modelo} ${sel.anio} · ${sel.version}`)}. Precios solo de referencia. Para un avalúo certero, contáctanos o contacta a tu vendedor.</div>`;
   };
   [['cMarca', 'marca', ['modelo', 'anio', 'version']], ['cModelo', 'modelo', ['anio', 'version']], ['cAnio', 'anio', ['version']], ['cVersion', 'version', []]]
     .forEach(([id, k, borra]) => { $(id).onchange = (e) => { sel[k] = e.target.value; borra.forEach(x => sel[x] = ''); pintar(); }; });

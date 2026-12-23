@@ -583,10 +583,11 @@
         .from(BUCKET)
         .upload(path, photoData.blob, {
           contentType: 'image/jpeg',
-          upsert: true
+          upsert: false
         })
         .then(function (res) {
-          if (res.error) throw res.error;
+          // "Duplicate": la foto ya se había subido en un intento anterior.
+          if (res.error && !/exists|duplicate/i.test(res.error.message || '')) throw res.error;
           state.photos[photo.key].uploaded = true;
           state.photos[photo.key].storagePath = path;
           return path;

@@ -1183,7 +1183,7 @@ async function valorGuia(box, t) {
   const todas = filas;
   box.innerHTML = `<div class="vg"><div><small>Valor de toma</small><b class="vc"></b></div><div><small>Valor de venta</small><b class="vv"></b></div></div>
     <div class="row" style="margin:8px 0 0">${todas.length > 1 ? `<select class="vs" aria-label="Versión del auto"><option value="">Todas las versiones (${todas.length})</option>${todas.map((f, i) => `<option value="${i}">${esc(`${f.modelo} · ${f.version}${f.puertas ? ' · ' + f.puertas + ' puertas' : ''} · ${pesos(f.compra)}`)}</option>`).join('')}</select>` : `<span class="sm">${esc(`${todas[0].marca} ${todas[0].modelo} · ${todas[0].version}`)}</span>`}${abrir}</div>
-    <div class="mut sm" style="margin-top:6px">Referencia de la guía ${esc(anio)}, sin ajustar por kilometraje ni estado del auto.</div>`;
+    <div class="mut sm" style="margin-top:6px">Año ${esc(anio)}. Son solo precios de referencia. Para obtener un avalúo certero, contáctanos o contacta a tu vendedor.</div>`;
   const pintar = () => { box.querySelector('.vc').textContent = rango('compra'); box.querySelector('.vv').textContent = rango('venta'); };
   const sel = box.querySelector('.vs');
   if (sel) sel.onchange = () => { filas = sel.value === '' ? todas : [todas[+sel.value]]; pintar(); };
@@ -1237,7 +1237,7 @@ function vPrecios() {
     const { data, error } = await c;
     if (S.tab !== 'precios' || !$('pres')) return;
     const pesos = (n) => '$' + Number(n).toLocaleString('es-MX');
-    $('pres').innerHTML = error ? `<div class="msg bad">${esc(error.message)}</div>` : !data.length ? '<div class="empty">Sin resultados. A la guía cargada le faltan algunos años y modelos: prueba sin el año o revisa el PDF.</div>' :
+    $('pres').innerHTML = error ? `<div class="msg bad">${esc(error.message)}</div>` : !data.length ? '<div class="empty">Sin resultados. Prueba sin el año o con otro nombre del modelo.</div>' :
       `<div class="tw"><table><thead><tr><th>Año</th><th>Auto</th><th>Versión</th><th>Compra</th><th>Venta</th></tr></thead><tbody>${data.map(r => `<tr><td>${r.anio}</td><td>${esc(r.marca)} ${esc(r.modelo)}<div class="mut sm">${esc(r.tipo)}${r.puertas ? ' · ' + esc(r.puertas) + ' puertas' : ''}</div></td><td>${esc(r.version)}</td><td>${pesos(r.compra)}</td><td>${pesos(r.venta)}</td></tr>`).join('')}</tbody></table></div>${data.length === 100 ? '<div class="mut sm">Se muestran 100. Agrega el año o la versión.</div>' : ''}`;
   };
   $('fPrecio').onsubmit = (e) => { e.preventDefault(); buscar(); };
@@ -1285,7 +1285,7 @@ async function cotizador() {
     if (!filas.length) { $('cRes').innerHTML = `<div class="mut sm" style="margin-top:10px">Elige marca, modelo, año y versión para ver el valor.</div>`; return; }
     const rango = (v) => { const a = Math.min(...v), b = Math.max(...v); return a === b ? pesos(a) : `${pesos(a)} a ${pesos(b)}`; };
     $('cRes').innerHTML = `<div class="vg"><div><small>Valor de toma</small><b>${rango(filas.map(f => +f.compra))}</b></div><div><small>Valor de venta</small><b>${rango(filas.map(f => +f.venta))}</b></div><div><small>Diferencia</small><b>${rango(filas.map(f => f.venta - f.compra))}</b></div></div>
-      <div class="mut sm" style="margin-top:8px">${esc(`${sel.marca} ${sel.modelo} ${sel.anio} · ${sel.version}`)}. Referencia de la guía, sin ajustar por kilometraje ni estado del auto.</div>`;
+      <div class="mut sm" style="margin-top:8px">${esc(`${sel.marca} ${sel.modelo} ${sel.anio} · ${sel.version}`)}. Son solo precios de referencia. Para obtener un avalúo certero, contáctanos o contacta a tu vendedor.</div>`;
   };
   [['cMarca', 'marca', ['modelo', 'anio', 'version']], ['cModelo', 'modelo', ['anio', 'version']], ['cAnio', 'anio', ['version']], ['cVersion', 'version', []]]
     .forEach(([id, k, borra]) => { $(id).onchange = (e) => { sel[k] = e.target.value; borra.forEach(x => sel[x] = ''); pintar(); }; });

@@ -235,7 +235,14 @@ var BUCKET = 'verificaciones';
         area.innerHTML = '<div class="not-found"><h2>Reporte no encontrado</h2><p>El folio "' + esc(folio) + '" no existe o aun esta en proceso.</p></div>';
         return;
       }
-      renderReport(res.data, area);
+      // Las fotos viven en un bucket privado: se piden enlaces temporales (1 h).
+      var rutas = Object.keys(res.data.fotos || {}).map(function(k) { return res.data.fotos[k]; }).filter(Boolean);
+      var listo = rutas.length ? sb.storage.from(BUCKET).createSignedUrls(rutas, 3600) : Promise.resolve({ data: [] });
+      listo.then(function(r) {
+        res.data.urls = {};
+        (r.data || []).forEach(function(x) { if (x.signedUrl) res.data.urls[x.path] = x.signedUrl; });
+        renderReport(res.data, area);
+      });
     });
   };
 
@@ -295,9 +302,9 @@ var BUCKET = 'verificaciones';
       var statusLabel = pVal === 'verde' ? 'VERIFIED' : pVal === 'rojo' ? 'ALERT' : 'OBSERVATION';
       var statusCls = pVal === 'verde' ? '' : pVal === 'rojo' ? 'fail' : 'obs';
       var imgHtml = '';
-      if (path) {
-        var urlRes = sb.storage.from(BUCKET).getPublicUrl(path);
-        imgHtml = '<img src="' + (urlRes.data ? urlRes.data.publicUrl : '') + '" alt="' + esc(PHOTO_LABELS[key]) + '">';
+      var url = path && (v.urls || {})[path];
+      if (url) {
+        imgHtml = '<img src="' + url + '" alt="' + esc(PHOTO_LABELS[key]) + '">';
       }
       photosHtml += '<div class="photo-card">' + imgHtml + '<div class="photo-hud-label"><span>' + PHOTO_LABELS[key] + '</span><span class="timestamp ' + statusCls + '">' + statusLabel + '</span></div></div>';
     });

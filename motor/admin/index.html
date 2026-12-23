@@ -159,6 +159,8 @@ select option{background:var(--optbg);color:var(--ink)}
 .vg small{display:block;font:600 10.5px var(--f-t);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
 .vg b{font:600 22px/1.3 var(--f-d);font-variant-numeric:tabular-nums}
 .valor select{max-width:100%;flex:1;min-width:0}
+.cot select{width:100%} .cot select:disabled{opacity:.5}
+h3.sub{font:600 14px var(--f-d);letter-spacing:.08em;text-transform:uppercase;margin-top:18px}
 
 /* requiere atención */
 .atn{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:4px 0 22px}
@@ -1213,6 +1215,14 @@ function vPrecios() {
   if (S.rol !== 'admin') { $('content').innerHTML = '<div class="empty">Solo el administrador consulta precios.</div>'; return; }
   const p = S.pq || { q: '', anio: '' };
   $('content').innerHTML = `<div class="row"><h2 style="margin:0">Precios de guía</h2><span class="sp"></span><span class="mut sm">Diciembre 2026 · solo uso interno</span></div>
+    <div class="sec"><h3>Cotizador interno</h3>
+      <div class="fgrid cot">
+        <label>Marca<select id="cMarca" disabled><option>Cargando la guía…</option></select></label>
+        <label>Modelo<select id="cModelo" disabled></select></label>
+        <label>Año<select id="cAnio" disabled></select></label>
+        <label>Versión<select id="cVersion" disabled></select></label></div>
+      <div id="cRes" aria-live="polite"></div></div>
+    <h3 class="sub">Búsqueda por texto</h3>
     <form id="fPrecio" class="row" style="margin:12px 0;flex-wrap:wrap">
       <input type="text" id="pq" placeholder="Marca y modelo, ej. nissan versa" value="${esc(p.q)}" style="flex:1;min-width:220px">
       <input type="text" id="pa" inputmode="numeric" placeholder="Año" value="${esc(p.anio)}" style="width:90px">
@@ -1231,7 +1241,55 @@ function vPrecios() {
       `<div class="tw"><table><thead><tr><th>Año</th><th>Auto</th><th>Versión</th><th>Compra</th><th>Venta</th></tr></thead><tbody>${data.map(r => `<tr><td>${r.anio}</td><td>${esc(r.marca)} ${esc(r.modelo)}<div class="mut sm">${esc(r.tipo)}${r.puertas ? ' · ' + esc(r.puertas) + ' puertas' : ''}</div></td><td>${esc(r.version)}</td><td>${pesos(r.compra)}</td><td>${pesos(r.venta)}</td></tr>`).join('')}</tbody></table></div>${data.length === 100 ? '<div class="mut sm">Se muestran 100. Agrega el año o la versión.</div>' : ''}`;
   };
   $('fPrecio').onsubmit = (e) => { e.preventDefault(); buscar(); };
+  cotizador();
   if (p.q) buscar();
+}
+
+/* ---------- cotizador interno: marca → modelo → año → versión ---------- */
+/* La guía se lee completa una vez por sesión (de 1,000 en 1,000, el tope de la API) y los selectores filtran en memoria. */
+async function leerGuia() {
+  if (S.guia) return S.guia;
+  const pagina = (i, opts) => sb.from('mv_guia_precios').select('marca,modelo,anio,puertas,version,venta,compra', opts).order('id').range(i * 1000, i * 1000 + 999);
+  const primera = await pagina(0, { count: 'exact' });
+  if (primera.error) throw primera.error;
+  const resto = await Promise.all(Array.from({ length: Math.max(0, Math.ceil((primera.count || 0) / 1000) - 1) }, (_, i) => pagina(i + 1)));
+  const mala = resto.find(r => r.error); if (mala) throw mala.error;
+  return (S.guia = primera.data.concat(...resto.map(r => r.data)));
+}
+async function cotizador() {
+  let G;
+  try { G = await leerGuia(); }
+  catch (e) { if ($('cRes')) $('cRes').innerHTML = `<div class="msg bad">No se pudo leer la guía: ${esc(e.message)}</div>`; return; }
+  if (S.tab !== 'precios' || !$('cMarca')) return;
+  const sel = S.cot || (S.cot = { marca: '', modelo: '', anio: '', version: '' });
+  const pesos = (n) => '$' + Number(n).toLocaleString('es-MX');
+  const unicos = (filas, f) => [...new Set(filas.map(f))];
+  const orden = (a, b) => String(a).localeCompare(String(b), 'es', { numeric: true });
+  const etiqueta = (r) => r.version + (r.puertas ? ` · ${r.puertas} puertas` : '');
+  const llenar = (id, valores, actual, texto) => {
+    const e = $(id);
+    e.innerHTML = `<option value="">${texto}</option>` + valores.map(v => `<option value="${esc(v)}" ${String(v) === actual ? 'selected' : ''}>${esc(v)}</option>`).join('');
+    e.disabled = !valores.length;
+    return valores.length === 1 ? String(valores[0]) : valores.some(v => String(v) === actual) ? actual : '';
+  };
+  const pintar = () => {
+    sel.marca = llenar('cMarca', unicos(G, r => r.marca).sort(orden), sel.marca, 'Elige la marca');
+    const deMarca = G.filter(r => r.marca === sel.marca);
+    sel.modelo = llenar('cModelo', unicos(deMarca, r => r.modelo).sort(orden), sel.modelo, 'Elige el modelo');
+    const deModelo = deMarca.filter(r => r.modelo === sel.modelo);
+    sel.anio = llenar('cAnio', unicos(deModelo, r => r.anio).sort((a, b) => b - a), sel.anio, 'Elige el año');
+    const deAnio = deModelo.filter(r => String(r.anio) === sel.anio);
+    sel.version = llenar('cVersion', unicos(deAnio, etiqueta).sort(orden), sel.version, 'Elige la versión');
+    ['cModelo', 'cAnio', 'cVersion'].forEach(id => { const e = $(id); if (e.options.length === 2) e.selectedIndex = 1; });
+    const filas = deAnio.filter(r => etiqueta(r) === sel.version);
+    if (!filas.length) { $('cRes').innerHTML = `<div class="mut sm" style="margin-top:10px">Elige marca, modelo, año y versión para ver el valor.</div>`; return; }
+    const rango = (v) => { const a = Math.min(...v), b = Math.max(...v); return a === b ? pesos(a) : `${pesos(a)} a ${pesos(b)}`; };
+    $('cRes').innerHTML = `<div class="vg"><div><small>Valor de toma</small><b>${rango(filas.map(f => +f.compra))}</b></div><div><small>Valor de venta</small><b>${rango(filas.map(f => +f.venta))}</b></div><div><small>Diferencia</small><b>${rango(filas.map(f => f.venta - f.compra))}</b></div></div>
+      <div class="mut sm" style="margin-top:8px">${esc(`${sel.marca} ${sel.modelo} ${sel.anio} · ${sel.version}`)}. Referencia de la guía, sin ajustar por kilometraje ni estado del auto.</div>`;
+  };
+  [['cMarca', 'marca', ['modelo', 'anio', 'version']], ['cModelo', 'modelo', ['anio', 'version']], ['cAnio', 'anio', ['version']], ['cVersion', 'version', []]]
+    .forEach(([id, k, borra]) => { $(id).onchange = (e) => { sel[k] = e.target.value; borra.forEach(x => sel[x] = ''); pintar(); }; });
+  pintar();
 }
 
 /* ---------- WhatsApp / envíos ---------- */

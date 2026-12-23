@@ -385,7 +385,16 @@ a:hover { text-decoration: underline; }
 
   var SK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnbnVuam5ndHNncWd2cGxhd2ZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1ODcxMjksImV4cCI6MjA4ODE2MzEyOX0.8gd4XNoBI2mwbV54cORvVGOmJVwdzEidti38AcsqhB8';
   var SB_URL = 'https://rgnunjngtsgqgvplawfr.supabase.co';
-  var STORAGE_URL = SB_URL + '/storage/v1/object/public/verificaciones/';
+  var STORAGE_URL = SB_URL + '/storage/v1';
+  function firmarFoto(path) {
+    return fetch(STORAGE_URL + '/object/sign/verificaciones/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SK, 'Authorization': 'Bearer ' + sesionPerito() },
+      body: JSON.stringify({ expiresIn: 3600 })
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return d && d.signedURL ? STORAGE_URL + d.signedURL : ''; })
+      .catch(function () { return ''; });
+  }
 
   var SEMAFORO_PUNTOS = [
     { key: 'documentos_completos', label: 'Documentos completos', icon: 'fa-folder-open' },
@@ -509,10 +518,9 @@ a:hover { text-decoration: underline; }
       var path = fotos[key];
       var label = FOTO_NAMES[key] || key;
       if (path) {
-        var url = STORAGE_URL + path;
         html +=
-          '<div class="photo-item" onclick="openLightbox(\'' + url.replace(/'/g, "\\'") + '\')">' +
-            '<img src="' + esc(url) + '" alt="' + esc(label) + '" loading="lazy">' +
+          '<div class="photo-item" onclick="openLightbox(this.querySelector(\'img\').src)">' +
+            '<img data-foto="' + esc(path) + '" alt="' + esc(label) + '">' +
             '<div class="photo-label"><i class="fas fa-search-plus" style="opacity:0.5;margin-right:4px"></i>' + esc(label) + '</div>' +
           '</div>';
       } else {
@@ -527,6 +535,9 @@ a:hover { text-decoration: underline; }
       }
     });
     g('photo-grid').innerHTML = html;
+    g('photo-grid').querySelectorAll('img[data-foto]').forEach(function (img) {
+      firmarFoto(img.getAttribute('data-foto')).then(function (url) { if (url) img.src = url; });
+    });
   }
 
   function renderSemaforo() {

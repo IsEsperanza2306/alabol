@@ -73,10 +73,10 @@
         var photoKeys = Object.keys(PHOTO_LABELS);
         var promises = photoKeys.map(function (key) {
           if (!fotos[key]) return Promise.resolve({ key: key, data: null });
-          var urlRes = client.storage.from(BUCKET).getPublicUrl(fotos[key]);
-          var url = urlRes.data ? urlRes.data.publicUrl : '';
-          if (!url) return Promise.resolve({ key: key, data: null });
-          return loadImg(url).then(function (d) { return { key: key, data: d }; });
+          return client.storage.from(BUCKET).createSignedUrl(fotos[key], 600).then(function (r) {
+            if (!r.data) return { key: key, data: null };
+            return loadImg(r.data.signedUrl).then(function (d) { return { key: key, data: d }; });
+          });
         });
 
         Promise.all(promises).then(function (photos) {

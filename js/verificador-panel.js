@@ -224,16 +224,20 @@
     fotoKeys.forEach(function (key) {
       var path = fotos[key];
       if (path) {
-        var urlRes = getSb().storage.from(BUCKET).getPublicUrl(path);
-        var url = urlRes.data ? urlRes.data.publicUrl : '';
+        var url = '';
         fotosHtml +=
           '<div class="photo-review-card">' +
-          '<img src="' + url + '" alt="' + fotoNames[key] + '" onclick="VerificadorPanel.zoomPhoto(this.src)">' +
+          '<img data-foto="' + esc(path) + '" src="' + url + '" alt="' + fotoNames[key] + '" onclick="VerificadorPanel.zoomPhoto(this.src)">' +
           '<div class="photo-review-label">' + fotoNames[key] + '</div>' +
           '</div>';
       }
     });
     g('detail-photos').innerHTML = fotosHtml || '<p class="txt-muted">No hay fotos disponibles</p>';
+    g('detail-photos').querySelectorAll('img[data-foto]').forEach(function (img) {
+      getSb().storage.from(BUCKET).createSignedUrl(img.getAttribute('data-foto'), 3600).then(function (r) {
+        if (r.data) img.src = r.data.signedUrl;
+      });
+    });
 
     // Auto-verify results
     var autoResults = exp.resultados_automaticos || null;

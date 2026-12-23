@@ -966,7 +966,7 @@ function handleAdminPhotos(files){
       canvas.toBlob(function(blob){
         if(!blob){adminPhotoUploading--;renderAdminPhotos();return}
         var fn='admin/'+Date.now()+'-'+Math.random().toString(36).substring(2,6)+'.webp';
-        fetch(SU+'/storage/v1/object/vehicle_photos/'+fn,{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'image/webp','x-upsert':'true'},body:blob})
+        sb.auth.getSession().then(function(s){var t=s.data.session?s.data.session.access_token:SK;return fetch(SU+'/storage/v1/object/vehicle_photos/'+fn,{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+t,'Content-Type':'image/webp','x-upsert':'true'},body:blob})})
         .then(function(r){if(!r.ok)throw new Error();adminPhotos.push(SU+'/storage/v1/object/public/vehicle_photos/'+fn);adminPhotoUploading--;renderAdminPhotos()})
         .catch(function(){adminPhotoUploading--;renderAdminPhotos()});
       },'image/webp',0.75);

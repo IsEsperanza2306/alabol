@@ -1612,11 +1612,12 @@ function doReg() {
   if (p.length < 10) { g('rerr').textContent = 'Minimo 10 caracteres.'; return; }
   if (!g('acceptTermsAgencia').checked) { g('rerr').textContent = 'Debes aceptar los Terminos y el Aviso de Privacidad.'; return; }
   // Validate invite code server-side via Supabase
-  fetch(S + '/rest/v1/invite_codes?code=eq.' + encodeURIComponent(code) + '&activo=eq.true&usos_restantes=gt.0&select=id', {
-    headers: { 'apikey': K, 'Authorization': 'Bearer ' + K }
-  }).then(function(r){ return r.json(); }).then(function(codes){
-    if (!codes || codes.length === 0) { g('rerr').textContent = 'Codigo de invitacion invalido. Solicita uno a tu contacto Alabol.'; return; }
-    doRegSubmit(n, e, p, codes[0].id);
+  fetch(S + '/rest/v1/rpc/validar_invitacion', {
+    method: 'POST', headers: { 'apikey': K, 'Authorization': 'Bearer ' + K, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_code: code })
+  }).then(function(r){ return r.json(); }).then(function(codeId){
+    if (typeof codeId !== 'string') { g('rerr').textContent = 'Codigo de invitacion invalido. Solicita uno a tu contacto Alabol.'; return; }
+    doRegSubmit(n, e, p, codeId);
   }).catch(function(){ g('rerr').textContent = 'Error validando codigo.'; });
 }
 function doRegSubmit(n, e, p, codeId) {

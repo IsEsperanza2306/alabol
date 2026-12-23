@@ -236,10 +236,20 @@ var BUCKET = 'verificaciones';
         return;
       }
       renderReport(res.data, area);
+      cargarFotos(area);
     });
   };
 
   document.getElementById('folio-input').addEventListener('keypress', function(e) { if (e.key === 'Enter') buscarFolio(); });
+
+  // Las fotos son privadas: solo se ven con sesión de verificador o administrador
+  function cargarFotos(area) {
+    area.querySelectorAll('img[data-foto]').forEach(function(img) {
+      sb.storage.from(BUCKET).createSignedUrl(img.getAttribute('data-foto'), 3600).then(function(r) {
+        if (r.data) img.src = r.data.signedUrl;
+      });
+    });
+  }
 
   function renderReport(v, area) {
     var sem = v.semaforo || {};
@@ -296,8 +306,7 @@ var BUCKET = 'verificaciones';
       var statusCls = pVal === 'verde' ? '' : pVal === 'rojo' ? 'fail' : 'obs';
       var imgHtml = '';
       if (path) {
-        var urlRes = sb.storage.from(BUCKET).getPublicUrl(path);
-        imgHtml = '<img src="' + (urlRes.data ? urlRes.data.publicUrl : '') + '" alt="' + esc(PHOTO_LABELS[key]) + '">';
+        imgHtml = '<img data-foto="' + esc(path) + '" alt="Foto resguardada por Alabol">';
       }
       photosHtml += '<div class="photo-card">' + imgHtml + '<div class="photo-hud-label"><span>' + PHOTO_LABELS[key] + '</span><span class="timestamp ' + statusCls + '">' + statusLabel + '</span></div></div>';
     });

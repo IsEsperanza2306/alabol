@@ -82,35 +82,39 @@ body.tv header,body.tv .side,body.tv #subnav{display:none!important} body.tv .ap
 @keyframes drift3{to{transform:translate(-10vmax,-6vmax) scale(1.1)}}
 #vApp,.login{position:relative;z-index:1}
 
-/* armazón: menú lateral + área de trabajo */
-.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
-.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:18px;padding:18px 14px;overflow-y:auto;
-  background:var(--hdr);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);border-right:1px solid var(--bc)}
+/* armazón: barra flotante + área de trabajo */
+.app{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:12px;z-index:40;height:calc(100vh - 24px);margin:12px 0 12px 12px;display:flex;flex-direction:column;gap:12px;padding:16px 12px;
+  color:#e8f1ec;border-radius:32px;border:1px solid rgba(244,229,176,.18);background:linear-gradient(175deg,#123a2e 0%,#0a1f1a 48%,#14523f 100%);box-shadow:0 18px 44px var(--sh),inset 0 1px 0 rgba(255,255,255,.08)}
 .brand{display:flex;align-items:center;gap:12px}
+.brand .logo{width:46px;height:46px;flex:none;object-fit:contain}
 .brand .mono{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;font:700 15px var(--f-d);letter-spacing:.06em;color:#16130f;
   background:linear-gradient(145deg,#f4f1ec,#cfc6b6);box-shadow:0 0 0 1px rgba(255,255,255,.4) inset,0 6px 18px rgba(232,182,92,.25)}
 .brand h1{font:700 19px/1 var(--f-d);letter-spacing:.07em;text-transform:uppercase}
 .brand small{display:block;font:600 10.5px/1.2 var(--f-t);letter-spacing:.14em;color:var(--soft);margin-top:3px}
-.side .who{margin-top:auto;font:500 11px var(--f-m);color:var(--mut);overflow-wrap:anywhere}
-#nav{display:flex;flex-direction:column;gap:4px}
-#nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:14px;background:transparent;color:var(--mut);font-weight:600;font-size:14px;text-align:left;cursor:pointer;transition:background .18s,color .18s}
-#nav button:hover{background:var(--g1);color:var(--ink)}
-#nav button.on{background:var(--solid);color:var(--on);box-shadow:0 6px 18px rgba(232,182,92,.22)}
-#nav svg{width:20px;height:20px;flex:none}
+.side .brand small{color:#a8c5b8}
+#nav{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;scrollbar-width:none;margin:0 -8px;padding:4px 8px}
+#nav hr{width:70%;flex:none;margin:6px auto;border:0;border-top:1px solid rgba(232,241,236,.16)}
+#nav button,.railbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;flex:none;padding:10px 14px;border:1px solid transparent;border-radius:18px;background:transparent;color:#cfe0d7;font-weight:600;font-size:14px;text-align:left;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s,border-color .18s}
+#nav button:hover,.railbtn:hover{background:rgba(255,255,255,.07);color:#fff}
+.railbtn{border-color:rgba(232,241,236,.14);background:rgba(255,255,255,.05)}
+#nav button.on{background:rgba(255,255,255,.13);border-color:rgba(244,229,176,.55);color:#f4e5b0;box-shadow:0 0 14px -4px rgba(212,175,55,.7),inset 0 1px 0 rgba(255,255,255,.18)}
+#nav svg,.railbtn svg{width:22px;height:22px;flex:none}
 #nav .n{margin-left:auto;min-width:22px;padding:0 6px;border-radius:999px;background:var(--bad);color:#16130f;font:700 11px/20px var(--f-m);text-align:center}
-
-/* menú contraído: solo iconos */
-.colapsar{display:flex;align-items:center;gap:12px;min-height:40px;padding:8px 12px;border:1px solid var(--bc);border-radius:14px;background:transparent;color:var(--mut);font-weight:600;font-size:13px;cursor:pointer}
-.colapsar:hover{background:var(--g1);color:var(--ink)}
-.colapsar svg{width:18px;height:18px;flex:none;transition:transform .25s var(--ease)}
+.yo{display:flex;align-items:center;gap:10px;min-width:0}
+.yo i{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;font:700 17px var(--f-t);font-style:normal;color:#0a1f1a;background:linear-gradient(145deg,#f4e5b0,#d4af37);box-shadow:0 6px 16px rgba(212,175,55,.3)}
+.side .who{font:500 11px var(--f-m);color:#a8c5b8;overflow-wrap:anywhere}
+.colapsar{position:absolute;top:24px;right:-16px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#fff;color:#0d2921;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.colapsar svg{width:18px;height:18px;transform:rotate(180deg);transition:transform .25s var(--ease)}
 @media(min-width:861px){
   .app{transition:grid-template-columns .25s var(--ease)}
-  .app.mini{grid-template-columns:76px minmax(0,1fr)}
-  .mini .side{padding:18px 10px}
-  .mini .brand{justify-content:center} .mini .brand div,.mini .side .who,.mini #nav button span:not(.n),.mini .colapsar span{display:none}
-  .mini #nav button,.mini .colapsar{position:relative;justify-content:center;padding:10px 0}
-  .mini #nav .n{position:absolute;top:2px;right:4px;min-width:17px;font-size:9.5px;line-height:17px;padding:0 4px}
-  .mini .colapsar svg{transform:rotate(180deg)}
+  .app.mini{grid-template-columns:90px minmax(0,1fr)}
+  .mini .side{padding:16px 9px}
+  .mini .brand,.mini .yo{justify-content:center}
+  .mini .brand div,.mini .side .who,.mini #nav button span:not(.n),.mini .railbtn span{display:none}
+  .mini #nav button,.mini .railbtn{position:relative;justify-content:center;width:52px;min-height:52px;margin:0 auto;padding:0}
+  .mini #nav .n{position:absolute;top:2px;right:0;min-width:17px;font-size:9.5px;line-height:17px;padding:0 4px}
+  .mini .colapsar svg{transform:none}
 }
 
 /* barra superior: dónde estoy, buscar, agencia */
@@ -295,7 +299,7 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
 .anim .kpi,.anim .col,.anim .sec,.anim .ac,.anim .grid2>div,.anim .tw,.anim .strip{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
 
 @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
-  .panel,.col,header.top,.side{background:rgba(24,28,36,.97)}
+  .panel,.col,header.top{background:rgba(24,28,36,.97)}
 }
 @media(max-width:640px){
   header.top{padding:10px 12px} header.top .tit{flex:1} .busca{order:9;flex-basis:100%;max-width:none} #selAg{order:8;flex:1 1 100%} .atn{grid-template-columns:1fr 1fr} main{padding:12px 12px 100px} .panel{padding:16px;border-radius:22px}
@@ -303,9 +307,9 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
 }
 @media(max-width:860px){
   .app{display:block}
-  .side{position:fixed;inset:auto 0 0 0;top:auto;height:auto;z-index:40;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--bc)}
-  .side .brand,.side .who,.colapsar{display:none}
-  #nav{flex-direction:row;justify-content:space-around}
+  .side{position:fixed;inset:auto 8px calc(8px + env(safe-area-inset-bottom)) 8px;top:auto;height:auto;margin:0;padding:6px;border-radius:26px}
+  .side .brand,.yo,.colapsar,.railbtn,#nav hr{display:none}
+  #nav{flex-direction:row;justify-content:space-around;overflow:visible}
   #nav button{position:relative;flex:1;flex-direction:column;gap:2px;min-width:0;padding:6px 2px;font-size:10.5px;text-align:center}
   #nav .n{position:absolute;top:0;right:8%;min-width:16px;font-size:9.5px;line-height:16px;padding:0 4px}
   .toast{bottom:86px}
@@ -339,10 +343,11 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
 
 <section id="vApp" class="hide app">
   <aside class="side">
-    <div class="brand"><span class="mono">MV</span><div><h1>Motor de ventas</h1><small id="rolTxt">PANEL</small></div></div>
+    <div class="brand"><img class="logo" src="../../logo-circular.png" alt="Alabol"><div><h1>Motor de ventas</h1><small id="rolTxt">PANEL</small></div></div>
+    <button type="button" class="colapsar" id="btnMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="railbtn" id="btnBuscar" title="Buscar cliente" aria-label="Buscar cliente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Buscar</span></button>
     <nav id="nav" aria-label="Secciones"></nav>
-    <span class="who" id="who"></span>
-    <button type="button" class="colapsar" id="btnMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg><span>Contraer menú</span></button>
+    <div class="yo" id="yo"><i id="inicial" aria-hidden="true"></i><span class="who" id="who"></span></div>
   </aside>
   <div>
     <header class="top">
@@ -420,6 +425,7 @@ async function boot() {
   pintarNav();
   pintarAgSel();
   $('who').textContent = data.session.user.email + (adm ? '' : ' · gerente');
+  $('inicial').textContent = ini(data.session.user.email); $('yo').title = data.session.user.email;
   show('vApp');
   await loadAll();
 }
@@ -530,7 +536,7 @@ function pintarNav() {
   };
   $('rolTxt').textContent = ROL_TXT[S.rol] || 'PANEL';
   $('secTit').textContent = sec[1];
-  $('nav').innerHTML = menu().map(([id, t]) => `<button data-s="${id}" title="${t}" aria-label="${t}" class="${id === sec[0] ? 'on' : ''}" ${id === sec[0] ? 'aria-current="page"' : ''}>${ICO[id]}<span>${t}</span>${avisos[id] ? `<span class="n">${avisos[id]}</span>` : ''}</button>`).join('');
+  $('nav').innerHTML = menu().map(([id, t]) => `${id === 'clientes' || id === 'equipo' ? '<hr>' : ''}<button data-s="${id}" title="${t}" aria-label="${t}" class="${id === sec[0] ? 'on' : ''}" ${id === sec[0] ? 'aria-current="page"' : ''}>${ICO[id]}<span>${t}</span>${avisos[id] ? `<span class="n">${avisos[id]}</span>` : ''}</button>`).join('');
   $('subnav').innerHTML = sec[2].length > 1 ? sec[2].map(([t, n]) => `<button data-t="${t}" class="${t === S.tab ? 'on' : ''}">${n}</button>`).join('') : '';
 }
 function ir(tab) { S.tab = tab; pintarNav(); render(); entrada(); window.scrollTo(0, 0); }
@@ -546,6 +552,8 @@ function menuMini(mini) {
 $('btnMenu').onclick = () => { const m = !$('vApp').classList.contains('mini'); menuMini(m); try { localStorage.setItem('mvmenu', m ? 'mini' : ''); } catch (e) {} };
 let miniGuardado = false; try { miniGuardado = localStorage.getItem('mvmenu') === 'mini'; } catch (e) {}
 menuMini(miniGuardado);
+
+$('btnBuscar').onclick = () => { window.scrollTo(0, 0); $('gq').focus(); };
 
 /* buscador global: encuentra un cliente desde cualquier sección */
 $('gq').addEventListener('input', () => {

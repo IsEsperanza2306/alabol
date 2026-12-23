@@ -995,9 +995,32 @@ async function vTomas() {
       ${t.estado_declarado ? `<div class="sm" style="margin-top:4px">${esc(t.estado_declarado)}</div>` : ''}
       <div class="row" style="margin-top:10px;flex-wrap:wrap">${listas.map(f => `<a href="${esc(url[f.ruta])}" target="_blank" rel="noopener noreferrer"><img src="${esc(url[f.ruta])}" alt="Foto de ${esc(t.folio)}" loading="lazy" style="width:120px;height:90px;object-fit:cover;border-radius:8px"></a>`).join('') || '<span class="mut sm">Sin fotos guardadas.</span>'}</div>
       ${fotos.length > listas.length ? `<div class="mut sm">${fotos.length - listas.length} foto(s) pendientes o con error.</div>` : ''}
-      ${S.rol === 'admin' ? `<div class="row" style="margin-top:10px"><button class="btn tprecio" data-q="${esc([t.marca, t.modelo].filter(Boolean).join(' ') || t.descripcion || '')}" data-a="${esc(t.anio || '')}">Ver precio de guía</button></div>` : ''}</div>`;
+      ${analisisHTML(t.analisis)}
+      <div class="row" style="margin-top:10px">${listas.length ? `<button class="btn tfoto" data-id="${esc(t.id)}">${t.analisis ? 'Volver a analizar' : 'Analizar fotos'}</button>` : ''}
+      ${S.rol === 'admin' ? `<button class="btn tprecio" data-q="${esc([t.marca || (t.analisis || {}).marca, t.modelo || (t.analisis || {}).modelo].filter(Boolean).join(' ') || t.descripcion || '')}" data-a="${esc(t.anio || '')}">Ver precio de guía</button>` : ''}</div></div>`;
   }).join('') || '<div class="empty">Todavía no hay autos a cuenta.</div>');
+  document.querySelectorAll('.tfoto').forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Analizando…';
+    const { error } = await sb.functions.invoke('mv-toma-analisis', { body: { toma_id: b.dataset.id } });
+    if (error) {
+      let m = 'No se pudo analizar.';
+      try { m = (await error.context.json()).error || m; } catch (e) {}
+      toast(m); b.disabled = false; b.textContent = 'Analizar fotos'; return;
+    }
+    if (S.tab === 'tomas') vTomas();
+  });
   document.querySelectorAll('.tprecio').forEach(b => b.onclick = async () => { b.disabled = true; S.pq = { q: await palabrasDeAuto(b.dataset.q), anio: b.dataset.a }; document.querySelector('#tabs [data-t=precios]').click(); });
+}
+
+function analisisHTML(a) {
+  if (!a) return '';
+  const auto = [a.marca, a.modelo, a.generacion_anios, a.version_probable, a.color].filter(Boolean).join(' · ') || 'No se pudo identificar';
+  const puntos = Array.isArray(a.puntos_a_revisar) ? a.puntos_a_revisar : [];
+  const faltan = Array.isArray(a.fotos_faltantes) ? a.fotos_faltantes : [];
+  return `<div class="sm" style="margin-top:10px"><b>Según las fotos (por confirmar):</b> ${esc(auto)} <span class="mut">· confianza ${esc(a.confianza || 'sin dato')}</span></div>
+    <div class="sm" style="margin-top:6px"><b>Puntos a revisar en persona:</b></div>
+    ${puntos.length ? `<ul class="sm" style="margin:4px 0 0 18px">${puntos.map(x => `<li>${esc(x.zona)}: ${esc(x.observacion)} <span class="mut">(foto ${esc(x.foto)}, certeza ${esc(x.certeza)})</span></li>`).join('')}</ul>` : '<div class="mut sm">No se notó nada en las fotos. No descarta daños.</div>'}
+    ${faltan.length ? `<div class="mut sm" style="margin-top:4px">Fotos que faltan: ${esc(faltan.join(', '))}</div>` : ''}`;
 }
 
 /* De un texto libre ("Sí, a cuenta. Hyundai i10 2020") deja solo las palabras que son marca o modelo en la guía. */

@@ -142,7 +142,9 @@ header.top .tit{font:700 19px/1.2 var(--f-d);letter-spacing:.06em;text-transform
 .btn.pri{background:var(--solid);border-color:var(--solid);color:var(--on);font-weight:600}
 .btn.pri:hover{filter:brightness(1.12);box-shadow:0 0 0 4px rgba(244,241,236,.14),0 8px 24px rgba(212,175,55,.25)}
 input[type=text],input[type=email],input[type=password],select{border:1px solid var(--bc);border-radius:999px;padding:8px 14px;background:var(--g1);color:var(--ink);max-width:100%;outline:none;transition:border-color .18s,box-shadow .18s}
-input::placeholder{color:var(--soft)}
+textarea{display:block;width:100%;resize:vertical;border:1px solid var(--bc);border-radius:16px;padding:10px 14px;background:var(--g1);color:var(--ink);font:inherit;outline:none}
+textarea:focus{border-color:var(--amb);box-shadow:0 0 0 3px rgba(212,175,55,.2)}
+input::placeholder,textarea::placeholder{color:var(--soft)}
 input:focus,select:focus{border-color:var(--amb);box-shadow:0 0 0 3px rgba(212,175,55,.2)}
 select option{background:var(--optbg);color:var(--ink)}
 
@@ -1367,6 +1369,14 @@ async function abrirCliente(id) {
     ['Pidió contacto', ['whatsapp_click', 'formulario', 'cotizar_click'].some(t => tipos.has(t))], ['Lead', true],
     ['Contactado', !!lead.primer_contacto_at], ['Prueba', !!lead.prueba || ['prueba', 'vendido'].includes(lead.etapa)], ['Vendido', lead.etapa === 'vendido'],
   ];
+  /* Notas, contacto y tareas: el asesor en sus clientes (y el admin). La base lo vuelve a comprobar. La agencia solo consulta. */
+  const puede = !!lead.asesor_id && (S.rol === 'admin' || S.rol === 'asesor');
+  const pend = (tar.data || []).filter(t => !t.hecha_at && !t.cancelada_at).sort((a, b) => new Date(a.vence_at) - new Date(b.vence_at));
+  const acciones = !puede ? '' : `<div class="sec"><h3>Seguimiento</h3>
+      <textarea id="nTxt" rows="3" maxlength="1000" placeholder="¿Qué hablaron o qué sigue?" aria-label="Nota"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="nContacto">Registrar contacto</button><button class="btn" id="nNota">Guardar solo nota</button></div>
+      ${pend.map(t => `<div class="it" style="cursor:default"><div class="tx"><b>${esc(t.titulo)}</b><span class="mut sm">Vence ${fDT(t.vence_at)}</span></div><button class="btn hecha" data-tarea="${t.id}">Marcar hecha</button></div>`).join('')}</div>`;
+  if (!host.querySelector('.drawer')) return;
   $('drawerHost').querySelector('.drawer').innerHTML = `
     <div class="row"><h2 style="margin:0">${esc(lead.nombre || 'Sin nombre')} <span class="mut">· ${esc(lead.folio)}</span></h2><span class="sp"></span><button class="btn" id="cerrar">Cerrar</button></div>
     <div class="mut">${esc([lead.modelo, lead.version, lead.color].filter(Boolean).join(' · ') || 'Sin modelo')} · ${esc(lead.whatsapp || lead.usuario_red || 'sin teléfono')}</div>
@@ -1377,9 +1387,21 @@ async function abrirCliente(id) {
       <div class="kpi"><div class="n" style="font-size:28px">${lead.primera_respuesta_seg != null ? dur(0, lead.primera_respuesta_seg * 1000) : dur(lead.created_at, lead.primer_contacto_at)}</div><div class="l">Lead → 1er contacto</div></div>
       <div class="kpi"><div class="n" style="font-size:28px">${dur(lead.created_at, lead.etapa === 'vendido' ? lead.etapa_cambio_at : null)}</div><div class="l">Lead → venta</div></div>
     </div>
+    ${acciones}
     <h2>Línea de tiempo</h2>
     ${items.length ? `<ul class="tl">${items.map(i => `<li class="${i.cls}"><div class="when">${fDT(i.t)}</div><div>${i.h}</div>${i.b ? `<div class="bub mut">${i.b}</div>` : ''}</li>`).join('')}</ul>` : '<div class="empty">Sin actividad registrada todavía.</div>'}`;
   $('cerrar').onclick = () => host.innerHTML = '';
+  if (!puede) return;
+  const guardar = async (boton, accion, aviso) => {
+    boton.disabled = true;
+    const { error } = await accion();
+    if (error) { boton.disabled = false; return toast('No se pudo guardar: ' + error.message); }
+    toast(aviso); await refrescarLeads();
+    if (host.querySelector('.drawer')) abrirCliente(id);
+  };
+  $('nContacto').onclick = (e) => guardar(e.target, () => sb.rpc('mv_registrar_contacto', { p_lead: id, p_nota: $('nTxt').value.trim() || null }), 'Contacto registrado');
+  $('nNota').onclick = (e) => { const texto = $('nTxt').value.trim(); if (!texto) return toast('Escribe la nota primero.'); guardar(e.target, () => sb.from('mv_eventos').insert({ asesor_id: lead.asesor_id, lead_id: id, tipo: 'nota', datos: { texto } }), 'Nota guardada'); };
+  host.querySelectorAll('.hecha').forEach(b => b.onclick = () => guardar(b, () => sb.from('mv_tareas').update({ hecha_at: new Date().toISOString() }).eq('id', b.dataset.tarea), 'Tarea marcada como hecha'));
 }
 
 boot();

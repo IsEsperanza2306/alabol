@@ -127,6 +127,13 @@ select option{background:var(--optbg);color:var(--ink)}
 #subnav button:hover{color:var(--ink)}
 #subnav button.on{background:var(--amb-t);border-color:var(--amb);color:var(--ink)}
 
+/* valor de toma y venta en la ficha */
+.vg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.vg>div{border:1px solid var(--bc);border-radius:16px;padding:12px 16px;background:var(--g1)}
+.vg small{display:block;font:600 10.5px var(--f-t);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.vg b{font:700 28px/1.2 var(--f-d);font-variant-numeric:tabular-nums}
+.valor select{max-width:100%;flex:1;min-width:0}
+
 /* requiere atención */
 .atn{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:4px 0 22px}
 .atn button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;cursor:pointer;background:var(--c3);border:1px solid var(--bc);border-left:4px solid var(--c);border-radius:16px;padding:14px 16px;transition:transform .2s var(--ease),border-color .2s}
@@ -1086,9 +1093,44 @@ async function vTomas() {
       ${t.estado_declarado ? `<div class="sm" style="margin-top:4px">${esc(t.estado_declarado)}</div>` : ''}
       <div class="row" style="margin-top:10px;flex-wrap:wrap">${listas.map(f => `<a href="${esc(url[f.ruta])}" target="_blank" rel="noopener noreferrer"><img src="${esc(url[f.ruta])}" alt="Foto de ${esc(t.folio)}" loading="lazy" style="width:120px;height:90px;object-fit:cover;border-radius:8px"></a>`).join('') || '<span class="mut sm">Sin fotos guardadas.</span>'}</div>
       ${fotos.length > listas.length ? `<div class="mut sm">${fotos.length - listas.length} foto(s) pendientes o con error.</div>` : ''}
-      ${S.rol === 'admin' ? `<div class="row" style="margin-top:10px"><button class="btn tprecio" data-q="${esc([t.marca, t.modelo].filter(Boolean).join(' ') || t.descripcion || '')}" data-a="${esc(t.anio || '')}">Ver precio de guía</button></div>` : ''}</div>`;
+      ${S.rol === 'admin' ? `<div class="valor" data-t="${esc(t.id)}"><span class="mut sm">Buscando el valor de guía…</span></div>` : ''}</div>`;
   }).join('') || '<div class="empty">Todavía no hay autos a cuenta.</div>');
-  document.querySelectorAll('.tprecio').forEach(b => b.onclick = async () => { b.disabled = true; S.pq = { q: await palabrasDeAuto(b.dataset.q), anio: b.dataset.a }; ir('precios'); });
+  document.querySelectorAll('.valor').forEach(box => valorGuia(box, T.find(t => String(t.id) === box.dataset.t)));
+}
+
+/* ---------- valor de toma y venta dentro de la ficha (solo administrador) ---------- */
+async function valorGuia(box, t) {
+  const anio = t.anio || +(String(t.descripcion || '').match(/\b(?:19|20)\d\d\b/) || [])[0] || '';
+  const limpio = (x) => String(x || '').replace(/[^\p{L}\p{N} ./-]/gu, '').trim();
+  let q = '', filas = [], error = null;
+  if (anio) {
+    let c = sb.from('mv_guia_precios').select('marca,modelo,version,venta,compra').eq('anio', anio).order('version').limit(60);
+    if (t.marca && t.modelo) {
+      const m = limpio(t.modelo); q = `${limpio(t.marca)} ${m}`;
+      c = c.ilike('marca', limpio(t.marca)).or(`modelo.ilike."${m}",modelo.ilike."${m} %",modelo.ilike."% ${m}"`);
+    } else {
+      q = await palabrasDeAuto(t.descripcion || '');
+      q.split(/\s+/).map(limpio).filter(Boolean).forEach(w => { c = c.or(`marca.ilike."%${w}%",modelo.ilike."%${w}%",version.ilike."%${w}%"`); });
+    }
+    if (q) ({ data: filas, error } = await c);
+  }
+  if (!box.isConnected) return;
+  const pesos = (n) => '$' + Number(n).toLocaleString('es-MX');
+  const rango = (k) => { const v = filas.map(f => +f[k]).filter(Boolean); if (!v.length) return '—'; const a = Math.min(...v), b = Math.max(...v); return a === b ? pesos(a) : `${pesos(a)} a ${pesos(b)}`; };
+  const abrir = `<button class="btn tprecio">Abrir en precios</button>`;
+  const enlazar = () => { box.querySelector('.tprecio').onclick = () => { S.pq = { q, anio: String(anio) }; ir('precios'); }; };
+  if (error || !filas || !filas.length) {
+    box.innerHTML = `<div class="row" style="margin:10px 0 0"><span class="mut sm">${error ? 'No se pudo leer la guía: ' + esc(error.message) : !anio ? 'Falta el año del auto para buscar su valor.' : 'La guía no tiene este modelo y año.'}</span>${abrir}</div>`;
+    return enlazar();
+  }
+  const todas = filas;
+  box.innerHTML = `<div class="vg"><div><small>Valor de toma</small><b class="vc"></b></div><div><small>Valor de venta</small><b class="vv"></b></div></div>
+    <div class="row" style="margin:8px 0 0">${todas.length > 1 ? `<select class="vs" aria-label="Versión del auto"><option value="">Todas las versiones (${todas.length})</option>${todas.map((f, i) => `<option value="${i}">${esc(`${f.modelo} · ${f.version} · ${pesos(f.compra)}`)}</option>`).join('')}</select>` : `<span class="sm">${esc(`${todas[0].marca} ${todas[0].modelo} · ${todas[0].version}`)}</span>`}${abrir}</div>
+    <div class="mut sm" style="margin-top:6px">Referencia de la guía ${esc(anio)}, sin ajustar por kilometraje ni estado del auto. La guía está en corrección: confírmala antes de ofertar.</div>`;
+  const pintar = () => { box.querySelector('.vc').textContent = rango('compra'); box.querySelector('.vv').textContent = rango('venta'); };
+  const sel = box.querySelector('.vs');
+  if (sel) sel.onchange = () => { filas = sel.value === '' ? todas : [todas[+sel.value]]; pintar(); };
+  pintar(); enlazar();
 }
 
 /* De un texto libre ("Sí, a cuenta. Hyundai i10 2020") deja solo las palabras que son marca o modelo en la guía. */

@@ -534,7 +534,7 @@ const NAV = {
   admin: [
     ['hoy', 'Hoy', [['resumen', 'Resumen'], ['midia', 'Pendientes'], ['seguimiento', 'Ritmo del equipo']]],
     ['clientes', 'Clientes', [['tablero', 'Tablero'], ['leads', 'Lista'], ['posventa', 'Postventa']]],
-    ['autos', 'Autos', [['tomas', 'A cuenta'], ['precios', 'Precios']]],
+    ['autos', 'Autos', [['tomas', 'A cuenta'], ['cotizaron', 'Cotizaron su auto'], ['precios', 'Precios']]],
     ['reportes', 'Reportes', [['reportes', 'Reportes']]],
     ['equipo', 'Agencias', [['agencias', 'Agencias'], ['asesores', 'Asesores']]],
     ['whatsapp', 'WhatsApp', [['envios', 'Envíos']]],
@@ -623,6 +623,7 @@ function render() {
   if (S.tab === 'tablero') return vTablero();
   if (S.tab === 'tomas') return vTomas();
   if (S.tab === 'precios') return vPrecios();
+  if (S.tab === 'cotizaron') return vCotizaron();
   if (S.tab === 'midia') return vMiDia();
   if (S.tab === 'seguimiento') return vSeguimiento();
   if (S.tab === 'posventa') return vPosventa();
@@ -1226,6 +1227,22 @@ async function palabrasDeAuto(texto) {
   const hay = await Promise.all(palabras.map(w => sb.from('mv_guia_precios').select('id').or(`marca.ilike."${w}",modelo.ilike."${w}",modelo.ilike."${w} %",modelo.ilike."% ${w}"`).limit(1)));
   const utiles = palabras.filter((w, i) => hay[i].data && hay[i].data.length);
   return (utiles.length ? utiles : palabras).join(' ');
+}
+
+/* ---------- personas que cotizaron su auto en /cuanto-vale-mi-auto/ (solo administrador) ---------- */
+async function vCotizaron() {
+  if (S.rol !== 'admin') { $('content').innerHTML = '<div class="empty">Solo el administrador ve las cotizaciones.</div>'; return; }
+  $('content').innerHTML = '<div class="empty">Cargando cotizaciones…</div>';
+  const { data, error } = await sb.from('vende_auto_leads').select('id,nombre,whatsapp,marca,modelo,anio,km,precio_esperado,comentarios,estatus,created_at').order('created_at', { ascending: false }).limit(200);
+  if (S.tab !== 'cotizaron') return;
+  if (error) { $('content').innerHTML = `<div class="msg bad">No se pudieron leer las cotizaciones: ${esc(error.message)}</div>`; return; }
+  const tel = (w) => { const n = String(w || '').replace(/\D/g, ''); return n.length === 10 ? '52' + n : n; };
+  const km = (n) => n == null ? '' : Number(n).toLocaleString('es-MX') + ' km';
+  $('content').innerHTML = `<div class="row"><h2 style="margin:0">Cotizaron su auto</h2><span class="sp"></span><span class="mut sm">${data.length === 200 ? 'Últimas 200' : data.length + ' en total'}</span></div>
+    ${!data.length ? '<div class="empty">Todavía nadie ha cotizado.</div>' : `<div class="tw"><table><thead><tr><th>Cuándo</th><th>Persona</th><th>Auto</th><th>Detalle</th><th></th></tr></thead><tbody>${data.map(l => `<tr><td>${fDT(l.created_at)}</td>
+      <td>${esc(l.nombre)}<div class="mut sm">${esc(l.whatsapp)}</div></td><td>${esc(l.marca)} ${esc(l.modelo)} ${esc(l.anio || '')}<div class="mut sm">${km(l.km)}</div></td>
+      <td class="sm" style="max-width:320px">${esc(l.comentarios || '')}</td>
+      <td><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel(l.whatsapp)}?text=${encodeURIComponent(`Hola ${l.nombre}, soy de Alabol. Vi que cotizaste tu ${l.marca} ${l.modelo} ${l.anio || ''}. ¿Te ayudo con el avalúo?`)}">WhatsApp</a></td></tr>`).join('')}</tbody></table></div>`}`;
 }
 
 /* ---------- precios de guía (solo administrador) ---------- */

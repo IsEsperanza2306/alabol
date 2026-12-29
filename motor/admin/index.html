@@ -569,7 +569,7 @@ const NAV = {
     ['clientes', 'Clientes', [['tablero', 'Tablero'], ['chats', 'Conversaciones'], ['leads', 'Lista'], ['posventa', 'Postventa'], ['recompra', 'Fechas y recompra'], ['club', 'Club'], ['creditos', 'Créditos']]],
     ['autos', 'Autos', [['tomas', 'A cuenta'], ['seminuevos', 'Seminuevos'], ['cotizaron', 'Cotizaron su auto'], ['precios', 'Precios']]],
     ['reportes', 'Reportes', [['reportes', 'Reportes']]],
-    ['equipo', 'Agencias', [['agencias', 'Agencias'], ['asesores', 'Asesores'], ['demos', 'Probaron el demo']]],
+    ['equipo', 'Agencias', [['agencias', 'Agencias'], ['asesores', 'Asesores'], ['demos', 'Probaron el demo'], ['independientes', 'Independientes']]],
     ['whatsapp', 'WhatsApp', [['envios', 'Envíos']]],
   ],
   gerente: [
@@ -661,6 +661,7 @@ function render() {
   if (S.tab === 'precios') return vPrecios();
   if (S.tab === 'cotizaron') return vCotizaron();
   if (S.tab === 'demos') return vDemos();
+  if (S.tab === 'independientes') return vIndependientes();
   if (S.tab === 'midia') return vMiDia();
   if (S.tab === 'seguimiento') return vSeguimiento();
   if (S.tab === 'posventa') return vPosventa();
@@ -1191,6 +1192,32 @@ async function vAgencias() {
     const g = box.querySelector('[data-g]'); let e2 = null;
     if (!error && g) { const nom = box.querySelector('h3').firstChild.textContent.trim(); const r = await sb.rpc('mv_set_gerente_whatsapp', { p_agencia: nom, p_numero: g.value }); e2 = r.error; }
     toast(error ? 'No se pudo guardar: ' + error.message : e2 ? 'Se guardó la agencia, pero el WhatsApp falló: ' + e2.message : 'Guardado'); });
+}
+
+/* ---------- asesores independientes: alta y cobro a mano ---------- */
+async function vIndependientes() {
+  if (S.rol !== 'admin') { $('content').innerHTML = '<div class="empty">Solo el administrador ve esta sección.</div>'; return; }
+  const { data, error } = await sb.rpc('mv_independientes');
+  if (S.tab !== 'independientes') return;
+  if (error) { $('content').innerHTML = `<div class="msg bad">${esc(error.message)}</div>`; return; }
+  $('content').innerHTML = `
+    <div class="row"><h2 style="margin:0">Asesores independientes</h2><span class="sp"></span><span class="mut sm">Cada uno ve solo sus clientes. Ninguna agencia los ve.</span></div>
+    <div class="sec"><h3>Dar de alta</h3><div class="fgrid"><label>Nombre completo<input type="text" id="inNom"></label><label>WhatsApp<input type="text" id="inWa" inputmode="numeric" placeholder="10 dígitos"></label>
+      <label>Correo de Google<input type="email" id="inMail"></label><label>Marca que vende (opcional)<input type="text" id="inMarca"></label></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="inAlta">Dar de alta</button><span class="mut sm">Entra en /motor/panel/ con “Continuar con Google”.</span></div></div>
+    ${data.map(c => `<div class="sec" style="margin-top:14px" data-ind="${esc(c.id)}"><h3>${esc(c.nombre)} <span class="badge ${c.estado === 'activa' ? 'ok' : ''}">${esc(c.estado)}</span></h3>
+      <div class="mut sm">${esc(c.email)} · ${c.entro ? 'ya entró' : 'aún no entra'} · ${c.activos} de ${c.limite} clientes activos · $${c.precio} + IVA al mes</div>
+      <div class="mut sm"><a href="/asesor/?a=${encodeURIComponent(c.slug)}" target="_blank" rel="noopener">Su página</a></div>
+      <div class="row" style="margin-top:10px"><label>Pagado hasta <input type="date" data-pag value="${esc(c.pagado_hasta || '')}"></label><button class="btn" data-acc="pago">Guardar fecha</button>
+      <button class="btn" data-acc="${c.estado === 'suspendida' ? 'activa' : 'suspendida'}">${c.estado === 'suspendida' ? 'Reactivar' : 'Suspender'}</button></div></div>`).join('') || '<div class="empty">Aún no hay asesores independientes.</div>'}`;
+  $('inAlta').onclick = async () => { const b = $('inAlta'); b.disabled = true;
+    const { error } = await sb.rpc('mv_independiente_crear', { p_nombre: $('inNom').value, p_whatsapp: $('inWa').value, p_email: $('inMail').value, p_marca: $('inMarca').value || null });
+    b.disabled = false; if (error) return toast(error.message); toast('Alta hecha'); vIndependientes(); };
+  document.querySelectorAll('[data-acc]').forEach(b => b.onclick = async () => {
+    const box = b.closest('[data-ind]'), acc = b.dataset.acc, arg = { p_asesor: box.dataset.ind };
+    if (acc === 'pago') arg.p_pagado_hasta = box.querySelector('[data-pag]').value || null; else arg.p_estado = acc;
+    const { error } = await sb.rpc('mv_independiente_estado', arg);
+    if (error) return toast(error.message); toast('Guardado'); vIndependientes(); });
 }
 
 /* ---------- postventa: expediente, servicios, encuestas ---------- */

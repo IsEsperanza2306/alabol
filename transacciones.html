@@ -938,7 +938,7 @@ async function advanceStage(id, newStage) {
 
 function openWA(id) {
   const t = allTxns.find(x => x.id === id);
-  const wa = t?.leads_matchmaker?.whatsapp || '52556867571';
+  const wa = t?.leads_matchmaker?.whatsapp || '525541754303';
   const auto = t?.auto || 'tu auto';
   const msg = encodeURIComponent(`Hola! Te contacto de Alabol sobre la transacción de ${auto}. ¿Tienes un momento?`);
   window.open(`https://wa.me/${wa}?text=${msg}`, '_blank');

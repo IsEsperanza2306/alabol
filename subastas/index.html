@@ -57,7 +57,7 @@
     </details>
     <div class="gate-foot">
       <span>¿Aún no tienes invitación?</span>
-      <a target="_blank" rel="noopener" href="https://wa.me/525568667571?text=Hola%20Alabol%2C%20quiero%20acceso%20a%20las%20subastas%20privadas">Solicitar acceso por WhatsApp</a>
+      <a target="_blank" rel="noopener" href="https://wa.me/525541754303?text=Hola%20Alabol%2C%20quiero%20acceso%20a%20las%20subastas%20privadas">Solicitar acceso por WhatsApp</a>
     </div>
   </div>
 </section>
@@ -126,7 +126,7 @@
 <script>
 (() => {
 'use strict';
-const WA = '525568667571';
+const WA = '525541754303';
 const BUCKET = 'catalogo';
 const INACTIVIDAD_MIN = 30;
 const sb = window.supabaseClient;
@@ -155,7 +155,7 @@ function log(accion, extra = {}) {
 }
 
 function setWatermark() {
-  const t = 'alabolcar.com.mx · 55 6866 7571';
+  const t = 'alabolcar.com.mx · 55 4175 4303';
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='420' height='220'><g transform='rotate(-22 210 110)' font-family='Inter,Arial,sans-serif' font-size='14' font-weight='600'><text x='20' y='90' fill='rgba(255,255,255,0.20)'>${t}</text><text x='20' y='92' fill='rgba(0,0,0,0.10)'>${t}</text><text x='200' y='200' fill='rgba(255,255,255,0.20)'>${t}</text></g></svg>`;
   document.documentElement.style.setProperty('--wm', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
 }

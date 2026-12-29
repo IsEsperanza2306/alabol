@@ -225,7 +225,7 @@ function show404() {
 }
 
 function renderShowroom() {
-  const whatsappNum = agencia.whatsapp || '525568667571';
+  const whatsappNum = agencia.whatsapp || '525541754303';
   const whatsappMsg = encodeURIComponent('Hola, vi su inventario en Alabol y me interesa un auto.');
   const placeholderLogo = `https://ui-avatars.com/api/?name=${encodeURIComponent(agencia.nombre)}&background=0d2921&color=d4af37&size=80&font-size=0.35&bold=true`;
 
@@ -287,7 +287,7 @@ function renderCars() {
     return;
   }
 
-  const whatsappNum = agencia.whatsapp || '525568667571';
+  const whatsappNum = agencia.whatsapp || '525541754303';
 
   grid.innerHTML = filteredCars.map((car, i) => {
     const foto = (car.fotos && car.fotos.length > 0) ? car.fotos[0] : 'https://images.unsplash.com/photo-1605810230434-7631ac76ec81?auto=format&fit=crop&w=400&q=60';
@@ -349,7 +349,7 @@ function openModal(idx) {
   modalPhotoIdx = 0;
   updateModalPhoto();
 
-  const whatsappNum = agencia.whatsapp || '525568667571';
+  const whatsappNum = agencia.whatsapp || '525541754303';
   const msg = encodeURIComponent(`Hola, me interesa el ${modalCar.marca} ${modalCar.modelo} ${modalCar.anio} (${modalCar.vin || 'sin VIN'}) que vi en su showroom de Alabol. Quiero mas informacion.`);
   const precio = modalCar.precio_venta ? '$' + modalCar.precio_venta.toLocaleString('es-MX') : 'Consultar';
 

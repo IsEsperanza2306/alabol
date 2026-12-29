@@ -372,6 +372,22 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
 .tour{position:fixed;right:12px;top:70px;z-index:90;width:min(340px,calc(100vw - 24px));background:var(--drw);border:1px solid var(--amb);border-radius:16px;padding:14px;box-shadow:0 12px 40px var(--sh)}
 .tour small{color:var(--amb);font-weight:600}.tour b{display:block;margin:4px 0;font-size:15px}.tour p{margin:0 0 10px;color:var(--mut)}
 
+
+.sim{display:none;position:fixed;right:0;top:0;bottom:50px;width:320px;z-index:70;flex-direction:column;gap:10px;padding:12px;background:var(--drw);border-left:1px solid var(--bc)}
+body.consim .sim{display:flex}
+@media(min-width:1200px){body.consim #vApp{padding-right:320px}body.consim .tour{right:332px}}
+.simcab,.celcab{display:flex;justify-content:space-between;align-items:center}
+.simev{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.simev button{font:600 12px var(--f-t);text-align:left;color:var(--ink);background:var(--g1);border:1px solid var(--bc);border-radius:12px;padding:8px 10px;cursor:pointer}
+.simev button:hover{border-color:var(--amb)}.simev small{display:block;font-weight:400;color:var(--mut)}
+.cel{flex:1;min-height:0;display:flex;flex-direction:column;border:6px solid #000;border-radius:30px;background:var(--lienzo);overflow:hidden}
+.celcab{padding:10px 14px;border-bottom:1px solid var(--hair);font-size:12px}.celcab span{color:var(--amb)}
+.celmsgs{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.celmsgs p{margin:auto;text-align:center;color:var(--mut);font-size:12px;padding:0 10px}
+.sm_{align-self:flex-start;max-width:85%;padding:7px 11px;border-radius:14px;background:var(--g2);font-size:13px}
+.sm_.yo{align-self:flex-end;background:#14705c;color:#fff}
+#sForm{display:flex;gap:6px;padding:8px}#sForm input{flex:1;min-width:0;border:1px solid var(--bc);border-radius:999px;padding:8px 12px;background:var(--g1);color:var(--ink)}
+@media(max-width:1199px){.sim{bottom:0;width:min(340px,100vw);z-index:95}.demobar{z-index:80}}
 </style>
 </head>
 <body>
@@ -565,6 +581,17 @@ window.llegaCliente = () => {
   M('vivo', 'asistente', '¡Hola! Soy el asistente virtual de Andrea. ¿La buscas de contado o a crédito?', 100000, 'leido');
   M('vivo', 'cliente', 'A crédito. ¿Puedo probarla el sábado?', 40000);
   return { id: 'vivo', respuesta: RESPUESTA };
+};
+window.DEMO = { mensajes, M, lead, nom,
+  noche: () => {
+    if (!lead('noche')) {
+      leads.unshift({ ...L(98, 'Diego Paz', 'as2', 'Sedán', 'nuevo', 70, 1 * MIN, null), id: 'noche', folio: 'EJ-1098' });
+      M('noche', 'cliente', 'Hola, son casi las 12, ¿todavía contestan? Me interesa el sedán.', 50000);
+      M('noche', 'asistente', '¡Hola! Soy el asistente virtual de Luis. Sí, dime. ¿Lo buscas de contado o a crédito?', 30000, 'entregado');
+    }
+    return 'noche';
+  },
+  sinContestar: () => { const l = lead('l2'); if (!eventos.some(e => e.id === 'sla')) eventos.push({ id: 'sla', lead_id: l.id, asesor_id: l.asesor_id, tipo: 'nota', sesion: null, datos: { texto: 'Aviso al gerente: más de 1 hora sin primer contacto' }, created_at: at(0) }); return l; },
 };
 const RESPUESTA = 'Hola Fernanda, soy Andrea. Claro que sí, ¿te queda el sábado a las 11 para la prueba de manejo?';
 })();
@@ -1854,7 +1881,7 @@ async function abrirCliente(id) {
 </script>
 <div class="demobar"><b>Portal de muestra</b><span>Nombres y datos de ejemplo</span><span class="sp"></span>
 <button type="button" data-rol="gerente">Ver como gerente</button><button type="button" data-rol="asesor">Ver como asesor</button>
-<button type="button" id="dLlega">Llega un cliente</button><button type="button" id="dTour">Recorrido</button><button type="button" id="dReset">Reiniciar</button>
+<button type="button" id="dSim">Celular del cliente</button><button type="button" id="dTour">Recorrido</button><button type="button" id="dReset">Reiniciar</button>
 <a href="../">Historia guiada</a>
 <a class="cta" target="_blank" rel="noopener" href="https://wa.me/525568667571?text=Hola%2C%20vi%20el%20portal%20de%20muestra%20del%20Motor%20de%20ventas%20y%20lo%20quiero%20en%20mi%20agencia.">Lo quiero en mi agencia</a></div>
 <script>
@@ -1890,10 +1917,49 @@ function verPaso(i) {
   document.body.append(d);
 }
 $('dTour').onclick = () => { if (window.DEMO_ROL !== 'gerente') { location.hash = 'recorrido'; return location.reload(); } verPaso(0); };
-$('dLlega').onclick = llegar;
 $('dReset').onclick = () => { location.hash = 'gerente'; location.reload(); };
 document.addEventListener('keydown', (e) => { if (paso < 0 || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') verPaso(paso + 1); if (e.key === 'ArrowLeft' && paso) verPaso(paso - 1); if (e.key === 'Escape') verPaso(-1); });
 if (location.hash === '#recorrido') { history.replaceState(null, '', '#gerente'); setTimeout(() => verPaso(0), 600); }
+
+/* Celular del cliente y "haz que pase algo": lo que ve el comprador, junto al panel de la agencia. */
+const sim = document.createElement('aside'); sim.className = 'sim'; sim.setAttribute('aria-label', 'Simulador');
+sim.innerHTML = `<div class="simcab"><b>Haz que pase algo</b><button type="button" class="btn ic" id="sX" aria-label="Cerrar simulador">✕</button></div>
+  <div class="simev"><button type="button" data-ev="llega">Llega un cliente<small>Desde un anuncio</small></button><button type="button" data-ev="noche">Escriben de noche<small>Contesta el asistente</small></button><button type="button" data-ev="nadie">Nadie contesta<small>Se avisa al gerente</small></button><button type="button" data-ev="fecha">Fecha especial<small>Para que vuelva a comprar</small></button></div>
+  <div class="cel"><div class="celcab"><b>El celular del cliente</b><span id="sQuien"></span></div><div class="celmsgs" id="sMsgs" aria-live="polite"></div>
+  <form id="sForm"><input type="text" id="sTxt" maxlength="200" placeholder="Escribe como cliente" aria-label="Escribe como cliente"><button class="btn pri">➤</button></form></div>`;
+document.body.append(sim);
+let simId = '', simFirma = '';
+function pintarSim() {
+  const D = window.DEMO;
+  if (S.chat && D.mensajes[S.chat]) simId = S.chat;
+  const m = D.mensajes[simId] || [], firma = simId + m.length;
+  if (firma === simFirma) return; simFirma = firma;
+  const l = simId && D.lead(simId);
+  $('sQuien').textContent = l ? l.nombre : '';
+  $('sMsgs').innerHTML = m.map(x => `<div class="sm_ ${x.de === 'cliente' ? 'yo' : ''}">${esc(x.texto)}</div>`).join('') || '<p>Toca un botón de arriba o abre una conversación y aquí verás lo que le llega al cliente.</p>';
+  $('sForm').classList.toggle('hide', !l);
+  $('sMsgs').scrollTop = 1e6;
+}
+setInterval(pintarSim, 500);
+const refrescarChat = () => { if (S.tab === 'chats' && $('chats')) { pintarLista(); if (S.chat) pintarHilo(); } };
+$('sForm').onsubmit = (e) => {
+  e.preventDefault(); const t = $('sTxt').value.trim(), D = window.DEMO, id = simId; if (!t || !D.lead(id)) return;
+  const quien = D.nom(D.lead(id).asesor_id).split(' ')[0];
+  D.M(id, 'cliente', t, 0); D.lead(id).ultimo_msg_cliente_at = new Date().toISOString(); $('sTxt').value = ''; refrescarChat();
+  setTimeout(() => { D.M(id, 'asistente', /preci|cu[aá]nto|mensualidad|enganche/i.test(t) ? `El precio y la mensualidad te los confirma ${quien}, para darte el dato correcto. ¿Te gustaría una prueba de manejo?` : `Anotado. Le paso el dato a ${quien} para que te confirme.`, 0, 'entregado'); refrescarChat(); }, 900);
+};
+const abrirChat = async (id) => { S.chat = id; S.tab = 'chats'; simId = id; await loadAll(); };
+const EVENTOS = {
+  llega: async () => { llegar(); simId = 'vivo'; },
+  noche: async () => { await abrirChat(window.DEMO.noche()); toast('Escribieron de noche y el asistente ya contestó.'); },
+  nadie: async () => { const l = window.DEMO.sinContestar(); S.chat = ''; simId = l.id; ir('tablero'); toast(`Aviso al gerente: ${l.nombre} lleva más de 1 hora sin primer contacto. Reasígnalo desde el tablero.`); },
+  fecha: async () => { S.chat = ''; S.tab = 'recompra'; pintarNav(); await vRecompra(); document.querySelector('#content .rcr')?.click(); },
+};
+const simAbrir = (si) => document.body.classList.toggle('consim', si);
+sim.addEventListener('click', (e) => { const b = e.target.closest('[data-ev]'); if (!b) return; document.querySelector('.tour')?.remove(); paso = -1; $('drawerHost').innerHTML = ''; if (matchMedia('(max-width:1199px)').matches && b.dataset.ev !== 'noche') simAbrir(false); EVENTOS[b.dataset.ev](); });
+$('sX').onclick = () => simAbrir(false);
+$('dSim').onclick = () => simAbrir(!document.body.classList.contains('consim'));
+if (matchMedia('(min-width:1200px)').matches) simAbrir(true);
 
 boot();
 </script>

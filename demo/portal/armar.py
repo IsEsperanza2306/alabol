@@ -20,7 +20,7 @@ cambia('src="../../logo-circular.png"', 'src="' + logo + '"')
 cambia('<title>Motor de ventas · Panel de control</title>', '<title>Alabol · Portal de muestra del Motor</title>')
 barra = '''<div class="demobar"><b>Portal de muestra</b><span>Nombres y datos de ejemplo</span><span class="sp"></span>
 <button type="button" data-rol="gerente">Ver como gerente</button><button type="button" data-rol="asesor">Ver como asesor</button>
-<button type="button" id="dLlega">Llega un cliente</button><button type="button" id="dTour">Recorrido</button><button type="button" id="dReset">Reiniciar</button>
+<button type="button" id="dSim">Celular del cliente</button><button type="button" id="dTour">Recorrido</button><button type="button" id="dReset">Reiniciar</button>
 <a href="%s">Historia guiada</a>
 <a class="cta" target="_blank" rel="noopener" href="https://wa.me/525568667571?text=Hola%%2C%%20vi%%20el%%20portal%%20de%%20muestra%%20del%%20Motor%%20de%%20ventas%%20y%%20lo%%20quiero%%20en%%20mi%%20agencia.">Lo quiero en mi agencia</a></div>''' % historia
 estilo = '''<style>

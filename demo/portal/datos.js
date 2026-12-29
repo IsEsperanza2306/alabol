@@ -139,5 +139,16 @@ window.llegaCliente = () => {
   M('vivo', 'cliente', 'A crédito. ¿Puedo probarla el sábado?', 40000);
   return { id: 'vivo', respuesta: RESPUESTA };
 };
+window.DEMO = { mensajes, M, lead, nom,
+  noche: () => {
+    if (!lead('noche')) {
+      leads.unshift({ ...L(98, 'Diego Paz', 'as2', 'Sedán', 'nuevo', 70, 1 * MIN, null), id: 'noche', folio: 'EJ-1098' });
+      M('noche', 'cliente', 'Hola, son casi las 12, ¿todavía contestan? Me interesa el sedán.', 50000);
+      M('noche', 'asistente', '¡Hola! Soy el asistente virtual de Luis. Sí, dime. ¿Lo buscas de contado o a crédito?', 30000, 'entregado');
+    }
+    return 'noche';
+  },
+  sinContestar: () => { const l = lead('l2'); if (!eventos.some(e => e.id === 'sla')) eventos.push({ id: 'sla', lead_id: l.id, asesor_id: l.asesor_id, tipo: 'nota', sesion: null, datos: { texto: 'Aviso al gerente: más de 1 hora sin primer contacto' }, created_at: at(0) }); return l; },
+};
 const RESPUESTA = 'Hola Fernanda, soy Andrea. Claro que sí, ¿te queda el sábado a las 11 para la prueba de manejo?';
 })();

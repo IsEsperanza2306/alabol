@@ -45,6 +45,13 @@ button.p{background:var(--gold);color:var(--on);border-color:var(--gold)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .cta{display:block;text-align:center;margin-top:14px;background:var(--gold);color:var(--on);font-weight:600;border-radius:999px;padding:12px 18px;text-decoration:none}
 .nota{color:var(--mut);font-size:11px;text-align:center;margin:18px 0 0}
+.grid{grid-template-columns:repeat(2,minmax(0,340px));justify-content:center;gap:28px}
+.grid .box{display:flex;flex-direction:column;height:min(640px,calc(100vh - 96px));min-height:430px;scroll-margin-top:10px;background:#0a1f1a;border:9px solid #020504;border-radius:46px;box-shadow:0 0 0 2px rgba(212,175,55,.35),0 22px 50px rgba(0,0,0,.45);position:relative;padding-top:30px}
+.grid .box::before{content:"";position:absolute;top:7px;left:50%;width:92px;height:22px;margin-left:-46px;background:#020504;border-radius:99px}
+.grid .box::after{content:"";position:absolute;bottom:6px;left:50%;width:100px;height:4px;margin-left:-50px;background:rgba(243,246,242,.45);border-radius:9px}
+.grid #chat,.grid #panel{flex:1;min-height:0;height:auto;overflow-y:auto;padding-bottom:20px}
+.grid .ev{grid-template-columns:42px 1fr}.grid .k{font-size:13px}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,340px)}.grid .box{height:min(560px,calc(100vh - 96px))}}
 </style>
 </head>
 <body>
@@ -65,8 +72,9 @@ button.p{background:var(--gold);color:var(--on);border-color:var(--gold)}
 const $=id=>document.getElementById(id);let run=0;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const AUTOS=[["una SUV","SUV"],["un sedán","Sedán"],["una pickup","Pickup"]];
-function msg(t,c,who){const d=document.createElement('div');d.className='m '+c;if(who){const e=document.createElement('em');e.textContent=who;d.append(e)}d.append(t);$('chat').append(d);$('chat').scrollTop=1e6}
-function ev(h,t,c){$('reloj').textContent=h;const d=document.createElement('div');d.className='ev '+(c||'');d.innerHTML='<time>'+h+'</time><div></div>';d.lastChild.textContent=t;$('log').append(d)}
+const ver=id=>$(id).closest('.box').scrollIntoView({block:'start',behavior:'smooth'});
+function msg(t,c,who){ver('chat');const d=document.createElement('div');d.className='m '+c;if(who){const e=document.createElement('em');e.textContent=who;d.append(e)}d.append(t);$('chat').append(d);$('chat').scrollTop=1e6}
+function ev(h,t,c){ver('panel');$('reloj').textContent=h;const d=document.createElement('div');d.className='ev '+(c||'');d.innerHTML='<time>'+h+'</time><div></div>';d.lastChild.textContent=t;$('log').append(d);$('panel').scrollTo({top:1e6,behavior:'smooth'})}
 function set(k,v){$('f-'+k).textContent=v}
 function choose(q,opts){return new Promise(r=>{const a=$('acts');a.innerHTML='';if(q){const p=document.createElement('p');p.id='ask';p.textContent=q;a.append(p)}opts.forEach(([l,v,cl])=>{const b=document.createElement('button');b.textContent=l;if(cl)b.className=cl;b.onclick=()=>{a.innerHTML='';r(v)};a.append(b)})})}
 const WA='https://wa.me/525568667571?text='+encodeURIComponent('Hola, vi el recorrido del Motor de ventas y lo quiero en mi agencia.');

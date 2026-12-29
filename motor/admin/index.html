@@ -285,6 +285,37 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
 .sla.bad{background:var(--bad-soft);color:var(--bad);border-color:rgba(240,130,115,.3)} .sla.bad::before{content:"▲ "}
 .hint{font-size:12.5px;color:var(--mut);margin:0 0 14px}
 
+/* conversaciones */
+.chats{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;height:calc(100vh - 290px);min-height:420px}
+.clista,.chilo{background:var(--c3);border:1px solid var(--bc);border-radius:22px;overflow:hidden;min-height:0}
+.clista{overflow-y:auto;padding:6px}
+.clista .it{width:100%;border:0;background:transparent;text-align:left;font:inherit;color:inherit}
+.clista .it.on{background:var(--amb-t)}
+.clista .prev{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chilo{display:flex;flex-direction:column}
+.chead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--hair)}
+.chead .tx{flex:1;min-width:0}.chead .tx b,.chead .tx span{display:block}
+.volver{display:none}
+.cmsgs{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.bbl{max-width:80%;align-self:flex-start}
+.bbl .bub{white-space:pre-wrap;word-break:break-word;padding:9px 13px;border-radius:16px;background:var(--g1);border:1px solid var(--hair)}
+.bbl .when{font:500 10.5px var(--f-m);color:var(--soft);margin-top:3px}
+.bbl.asesor,.bbl.asistente{align-self:flex-end;text-align:right}.bbl.asesor .bub,.bbl.asistente .bub{text-align:left}
+.bbl.asesor .bub{background:var(--amb-t);border-color:var(--bc)}
+.bbl.asistente .bub{background:var(--ac-soft)}
+.cform{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid var(--hair)}
+.cform textarea{flex:1;resize:none}
+.chilo>.msg{margin:10px}
+@media(max-width:860px){
+  .chats{display:block;height:auto}
+  .chats .chilo{display:none;height:calc(100dvh - 250px);min-height:380px}
+  .chats.abierto .chilo{display:flex;height:calc(100dvh - 20px)}.chats.abierto .clista{display:none}
+  .volver{display:block}
+  /* conversación abierta: pantalla completa para que la caja de respuesta quede a la vista */
+  body.conchat header.top,body.conchat #subnav,body.conchat .side,body.conchat #content>.row{display:none}
+  body.conchat main{padding:10px 8px} body.conchat .panel{padding:0;border:0;background:none;box-shadow:none}
+}
+
 /* mi día */
 .sec{background:var(--c3);border:1px solid var(--bc);border-radius:22px;padding:16px 18px;margin-bottom:14px;box-shadow:0 8px 24px var(--sh),inset 0 1px 0 rgba(255,255,255,.05)}
 .sec h3{font:600 17px var(--f-d);letter-spacing:.09em;text-transform:uppercase;display:flex;align-items:center;gap:10px;margin-bottom:8px}
@@ -404,7 +435,7 @@ const dur = (a, b) => {
 };
 const toast = (t) => { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; $('toastHost').append(e); setTimeout(() => e.remove(), 3500); };
 
-const S = { rol: 'admin', ag: '', agencias: [], agenciasRows: [], allAsesores: [], allLeads: [], rep: null, tab: 'resumen', dias: 30, asesores: [], leads: [], eventos: [], envios: [], tareas: [], met: null, kbAs: '', diaAs: '', filtro: { q: '', asesor: '', etapa: '' } };
+const S = { rol: 'admin', ag: '', agencias: [], agenciasRows: [], allAsesores: [], allLeads: [], rep: null, tab: 'resumen', dias: 30, asesores: [], leads: [], eventos: [], envios: [], tareas: [], met: null, chat: '', chatPendiente: (location.hash.match(/^#chat=([0-9a-f-]{36})$/i) || [])[1] || '', borradores: {}, kbAs: '', diaAs: '', filtro: { q: '', asesor: '', etapa: '' } };
 const ETAPAS = ['nuevo', 'contactado', 'prueba', 'cotizacion', 'apartado', 'vendido', 'perdido'];
 const ETAPA_TXT = { nuevo: 'Nuevo', contactado: 'Contactado', prueba: 'Prueba de manejo', cotizacion: 'Cotización', apartado: 'Apartado', vendido: 'Vendido', perdido: 'Perdido' };
 const ETAPA_COL = { nuevo: '#d4af37', contactado: '#7fd3c1', prueba: '#8fb8d8', cotizacion: '#f4e5b0', apartado: '#d69a6a', vendido: '#3fbf85', perdido: '#ff8574' };
@@ -517,6 +548,7 @@ async function loadAll() {
   } else { S.asesores = a.data; S.leads = l.data; S.eventos = ev.data; S.envios = en.data; S.tareas = ta.data; }
   S.met = m.error ? null : m.data;
   $('vivo').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-MX', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  if (S.chatPendiente) { S.chat = S.chatPendiente; S.chatPendiente = ''; S.tab = 'chats'; history.replaceState(null, '', location.pathname); }
   pintarNav(); render(); entrada();
 }
 $('btnRefresh').onclick = loadAll;
@@ -532,23 +564,23 @@ const ICO = {
 };
 const NAV = {
   admin: [
-    ['hoy', 'Hoy', [['resumen', 'Resumen'], ['midia', 'Pendientes'], ['seguimiento', 'Ritmo del equipo']]],
-    ['clientes', 'Clientes', [['tablero', 'Tablero'], ['leads', 'Lista'], ['posventa', 'Postventa']]],
+    ['hoy', 'Hoy', [['resumen', 'Resumen'], ['atencion', 'Atención'], ['midia', 'Pendientes'], ['seguimiento', 'Ritmo del equipo']]],
+    ['clientes', 'Clientes', [['tablero', 'Tablero'], ['chats', 'Conversaciones'], ['leads', 'Lista'], ['posventa', 'Postventa']]],
     ['autos', 'Autos', [['tomas', 'A cuenta'], ['cotizaron', 'Cotizaron su auto'], ['precios', 'Precios']]],
     ['reportes', 'Reportes', [['reportes', 'Reportes']]],
     ['equipo', 'Agencias', [['agencias', 'Agencias'], ['asesores', 'Asesores']]],
     ['whatsapp', 'WhatsApp', [['envios', 'Envíos']]],
   ],
   gerente: [
-    ['hoy', 'Hoy', [['resumen', 'Resumen'], ['midia', 'Pendientes'], ['seguimiento', 'Ritmo del equipo']]],
-    ['clientes', 'Clientes', [['tablero', 'Tablero'], ['leads', 'Lista'], ['posventa', 'Postventa']]],
+    ['hoy', 'Hoy', [['resumen', 'Resumen'], ['atencion', 'Atención'], ['midia', 'Pendientes'], ['seguimiento', 'Ritmo del equipo']]],
+    ['clientes', 'Clientes', [['tablero', 'Tablero'], ['chats', 'Conversaciones'], ['leads', 'Lista'], ['posventa', 'Postventa']]],
     ['autos', 'Autos', [['tomas', 'A cuenta']]],
     ['reportes', 'Reportes', [['reportes', 'Reportes']]],
     ['equipo', 'Equipo', [['asesores', 'Asesores']]],
   ],
   asesor: [
     ['hoy', 'Mi día', [['midia', 'Mi día']]],
-    ['clientes', 'Mis clientes', [['tablero', 'Tablero']]],
+    ['clientes', 'Mis clientes', [['chats', 'Conversaciones'], ['tablero', 'Tablero']]],
     ['autos', 'Mis autos', [['tomas', 'A cuenta']]],
   ],
 };
@@ -619,7 +651,10 @@ const asesorNombre = (id) => (S.asesores.find(a => a.id === id) || {}).nombre ||
 const leadsEnRango = () => S.leads.filter(l => new Date(l.created_at) >= new Date(Date.now() - S.dias * 86400000));
 
 function render() {
+  document.body.classList.toggle('conchat', S.tab === 'chats' && !!S.chat);
   if (S.tab === 'resumen') return vResumen();
+  if (S.tab === 'chats') return vChats();
+  if (S.tab === 'atencion') return vAtencion();
   if (S.tab === 'tablero') return vTablero();
   if (S.tab === 'tomas') return vTomas();
   if (S.tab === 'precios') return vPrecios();
@@ -636,12 +671,98 @@ function render() {
 const diasSel = () => `<select id="dias">${[7, 30, 90].map(d => `<option value="${d}" ${d === S.dias ? 'selected' : ''}>Últimos ${d} días</option>`).join('')}</select>`;
 const bindDias = () => { const e = $('dias'); if (e) e.onchange = () => { S.dias = +e.value; loadAll(); }; };
 
+/* ---------- conversaciones y atención ----------
+   Se mide por asesor y cliente (mv_atencion), sin importar desde qué número de WhatsApp se conteste. */
+const tiempo = (s) => s == null ? '—' : s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h';
+const ESTADO_MSG = { pendiente: 'enviando…', enviando: 'enviando…', reintentar: 'reintentando…', aceptado: 'enviado', sin_confirmar: 'enviado', entregado: 'entregado', leido: 'leído', fallido: 'no se envió' };
+const slaCls = (seg) => seg <= 900 ? 'ok' : seg <= 1800 ? 'warn' : 'bad';
+const leerAtencion = () => sb.rpc('mv_atencion', { p_agencia: S.ag || null, p_dias: S.dias });
+let relojChat = null;
+function pararChat() { clearInterval(relojChat); relojChat = null; }
+
+async function vChats() {
+  pararChat();
+  $('content').innerHTML = `<div class="row"><h2 style="margin:0">Conversaciones</h2><span class="sp"></span><span class="mut sm">Primero quienes esperan respuesta</span></div>
+    <div class="chats ${S.chat ? 'abierto' : ''}" id="chats"><div class="clista" id="cLista"><div class="empty">Cargando…</div></div><div class="chilo" id="cHilo"><div class="empty">Elige una conversación.</div></div></div>`;
+  $('cLista').onclick = (e) => { const f = e.target.closest('[data-chat]'); if (!f) return; S.chat = f.dataset.chat; $('chats').classList.add('abierto'); document.body.classList.add('conchat'); $('cHilo').innerHTML = '<div class="empty">Cargando…</div>'; marcarChat(); pintarHilo(true); };
+  await Promise.all([pintarLista(), S.chat ? pintarHilo(true) : null]);
+  if (S.tab !== 'chats' || relojChat) return;
+  relojChat = setInterval(() => {
+    if (S.tab !== 'chats' || !$('chats')) return pararChat();
+    if (document.hidden) return;
+    pintarLista(); if (S.chat) pintarHilo();
+  }, 8000);
+}
+const marcarChat = () => document.querySelectorAll('[data-chat]').forEach(e => e.classList.toggle('on', e.dataset.chat === S.chat));
+async function pintarLista() {
+  const { data, error } = await leerAtencion();
+  if (!$('cLista')) return;
+  if (error) { $('cLista').innerHTML = `<div class="msg bad">No se pudo leer: ${esc(error.message)}</div>`; return; }
+  S.conv = data.conversaciones;
+  const orden = [...S.conv].sort((a, b) => (b.espera_desde ? 1 : 0) - (a.espera_desde ? 1 : 0) || (a.espera_desde ? new Date(a.espera_desde) - new Date(b.espera_desde) : new Date(b.ult_at) - new Date(a.ult_at)));
+  $('cLista').innerHTML = orden.map(c => `<button type="button" class="it" data-chat="${c.lead_id}">${avatar(c.asesor_id, true)}<span class="tx"><b>${esc(c.nombre || 'Sin nombre')} <span class="mut sm">${esc(c.folio)}</span></b><span class="mut sm prev">${esc(c.ult_texto)}</span></span>${c.espera_desde ? `<span class="sla ${slaCls(c.espera_seg)}" title="Tiempo esperando, en horario de atención">${tiempo(c.espera_seg)}</span>` : c.sin_seguimiento ? '<span class="badge warn">sin seguimiento</span>' : `<span class="mut sm">${ago(c.ult_at)}</span>`}</button>`).join('') || '<div class="empty">Todavía no hay conversaciones.</div>';
+  marcarChat();
+}
+async function pintarHilo(nuevo) {
+  const id = S.chat, { data, error } = await sb.rpc('mv_conversacion', { p_lead: id });
+  const h = $('cHilo'); if (!h || id !== S.chat) return;
+  if (error) { h.innerHTML = `<div class="msg bad">No se pudo abrir: ${esc(error.message)}</div>`; return; }
+  const l = S.leads.find(x => x.id === id) || (S.conv || []).find(x => x.lead_id === id) || {};
+  if (nuevo || h.dataset.id !== id || h.dataset.puede !== String(data.puede_responder)) {
+    h.dataset.id = id; h.dataset.puede = String(data.puede_responder); h.dataset.firma = ''; nuevo = true;
+    const porque = data.bloqueo_prueba ? 'El sistema está en modo prueba: solo se puede contestar al cliente de prueba.'
+      : data.ventana_hasta && new Date(data.ventana_hasta) < Date.now() ? 'Pasaron 24 horas desde su último mensaje. WhatsApp solo deja escribirle con una plantilla aprobada, y todavía no hay.'
+      : 'Aquí solo puedes leer.';
+    h.innerHTML = `<div class="chead"><button type="button" class="btn volver" id="cVolver" aria-label="Volver a la lista">‹</button><div class="tx"><b>${esc(l.nombre || 'Sin nombre')} <span class="mut sm">${esc(l.folio || '')}</span></b><span class="mut sm">${esc(l.modelo || 'Sin modelo')}</span></div>${S.leads.some(x => x.id === id) ? '<button type="button" class="btn" id="cFicha">Ficha</button>' : ''}</div>
+      <div class="cmsgs" id="cMsgs"></div>
+      ${data.puede_responder ? `<form class="cform" id="cForm"><textarea id="cTxt" rows="2" maxlength="1000" placeholder="Escribe tu respuesta" aria-label="Respuesta">${esc(S.borradores[id] || '')}</textarea><button class="btn pri" id="cEnviar">Enviar</button></form>` : `<div class="msg">${porque}</div>`}`;
+    $('cVolver').onclick = () => { S.chat = ''; $('chats').classList.remove('abierto'); document.body.classList.remove('conchat'); marcarChat(); };
+    if ($('cFicha')) $('cFicha').onclick = () => abrirCliente(id);
+    if ($('cForm')) {
+      let llave = crypto.randomUUID();
+      $('cTxt').oninput = () => S.borradores[id] = $('cTxt').value;
+      $('cForm').onsubmit = async (e) => {
+        e.preventDefault(); const texto = $('cTxt').value.trim(); if (!texto) return;
+        $('cEnviar').disabled = true;
+        const r = await sb.rpc('mv_responder', { p_lead: id, p_texto: texto, p_llave: llave });
+        if ($('cEnviar')) $('cEnviar').disabled = false;
+        if (r.error) return toast('No se pudo enviar: ' + r.error.message);
+        llave = crypto.randomUUID(); S.borradores[id] = ''; if ($('cTxt') && h.dataset.id === id) $('cTxt').value = '';
+        await pintarHilo(); pintarLista();
+      };
+    }
+  }
+  const firma = data.mensajes.map(m => m.at + (m.estado || '')).join('|');
+  if (h.dataset.firma === firma) return;
+  h.dataset.firma = firma;
+  const c = $('cMsgs'), abajo = nuevo || c.scrollHeight - c.scrollTop - c.clientHeight < 80;
+  const QUIEN = { cliente: 'Cliente', asesor: 'Asesor', asistente: 'Asistente' };
+  c.innerHTML = data.mensajes.map(m => `<div class="bbl ${m.de}"><div class="bub">${esc(m.texto)}</div><div class="when">${QUIEN[m.de]} · ${fDT(m.at)}${m.estado ? ' · ' + esc(ESTADO_MSG[m.estado] || m.estado) : ''}</div></div>`).join('') || '<div class="empty">Sin mensajes todavía.</div>';
+  if (abajo) c.scrollTop = c.scrollHeight;
+}
+
+async function vAtencion() {
+  $('content').innerHTML = '<div class="empty">Cargando…</div>';
+  const { data, error } = await leerAtencion();
+  if (S.tab !== 'atencion') return;
+  if (error) { $('content').innerHTML = `<div class="msg bad">No se pudo leer: ${esc(error.message)}</div>`; return; }
+  const espera = data.conversaciones.filter(c => c.espera_desde).sort((a, b) => b.espera_seg - a.espera_seg);
+  $('content').innerHTML = `<div class="row"><h2 style="margin:0">Atención al cliente</h2><span class="sp"></span>${diasSel()}</div>
+    <p class="hint">Los tiempos son medianas y solo cuentan el horario de atención. Miden lo que se contesta desde el panel; las llamadas y el WhatsApp personal no se ven.</p>
+    <div class="tw"><table><thead><tr><th>Asesor</th><th>Primera respuesta</th><th>Siguientes</th><th>La más lenta</th><th>Esperando</th><th>Sin seguimiento</th><th>Clientes</th><th>Cita</th><th>Cotización</th><th>Venta</th></tr></thead><tbody>
+    ${data.asesores.map(a => `<tr><td><b>${esc(a.nombre)}</b></td><td>${tiempo(a.primera_seg)}</td><td>${tiempo(a.siguiente_seg)}</td><td>${tiempo(a.peor_seg)}</td><td><span class="badge ${a.esperando ? 'bad' : 'ok'}">${a.esperando}</span></td><td><span class="badge ${a.sin_seguimiento ? 'warn' : 'ok'}">${a.sin_seguimiento}</span></td><td>${a.clientes}</td><td>${a.citas}</td><td>${a.cotizaciones}</td><td>${a.ventas}</td></tr>`).join('') || '<tr><td colspan="10" class="mut">Sin asesores activos.</td></tr>'}
+    </tbody></table></div>
+    <div class="sec ${espera.length ? 'bad' : ''}" style="margin-top:16px"><h3>Esperando respuesta <span class="badge">${espera.length}</span></h3>${espera.map(c => `<div class="it" data-chat="${c.lead_id}" tabindex="0">${avatar(c.asesor_id, true)}<div class="tx"><b>${esc(c.nombre || 'Sin nombre')} <span class="mut sm">${esc(c.folio)}</span></b><span class="mut sm">${esc(c.asesor)} · ${esc(c.ult_texto)}</span></div><span class="sla ${slaCls(c.espera_seg)}">${tiempo(c.espera_seg)}</span></div>`).join('') || '<div class="mut sm">Nadie está esperando.</div>'}</div>`;
+  bindDias();
+  document.querySelectorAll('[data-chat]').forEach(e => e.onclick = () => { S.chat = e.dataset.chat; ir('chats'); });
+}
+
 /* ---------- resumen + embudo ---------- */
 function atencion() {
   const vivos = S.leads.filter(abierto);
   const items = [
     ['Sin contactar', vivos.filter(l => !l.primer_contacto_at).length, 'tablero', 'var(--bad)', 'Ver en el tablero'],
-    ['Esperan respuesta', vivos.filter(esperaResp).length, 'leads', 'var(--amb)', 'Ver la lista'],
+    ['Esperan respuesta', vivos.filter(esperaResp).length, 'chats', 'var(--amb)', 'Ver conversaciones'],
     ['Tareas vencidas', S.tareas.filter(t => new Date(t.vence_at) < Date.now()).length, 'midia', 'var(--bad)', 'Ver pendientes'],
     ['Sin asesor activo', vivos.filter(l => !S.asesores.some(a => a.id === l.asesor_id && a.activo)).length, 'tablero', 'var(--amb)', 'Asignar'],
   ];
@@ -1395,7 +1516,7 @@ async function abrirCliente(id) {
       ${pend.map(t => `<div class="it" style="cursor:default"><div class="tx"><b>${esc(t.titulo)}</b><span class="mut sm">Vence ${fDT(t.vence_at)}</span></div><button class="btn hecha" data-tarea="${t.id}">Marcar hecha</button></div>`).join('')}</div>`;
   if (!host.querySelector('.drawer')) return;
   $('drawerHost').querySelector('.drawer').innerHTML = `
-    <div class="row"><h2 style="margin:0">${esc(lead.nombre || 'Sin nombre')} <span class="mut">· ${esc(lead.folio)}</span></h2><span class="sp"></span><button class="btn" id="cerrar">Cerrar</button></div>
+    <div class="row"><h2 style="margin:0">${esc(lead.nombre || 'Sin nombre')} <span class="mut">· ${esc(lead.folio)}</span></h2><span class="sp"></span><button class="btn pri" id="irChat">Conversación</button><button class="btn" id="cerrar">Cerrar</button></div>
     <div class="mut">${esc([lead.modelo, lead.version, lead.color].filter(Boolean).join(' · ') || 'Sin modelo')} · ${esc(lead.whatsapp || lead.usuario_red || 'sin teléfono')}</div>
     <div style="margin:8px 0"><span class="badge ${etapaCls(lead.etapa)}">${esc(lead.etapa)}</span> <span class="badge">asesor: ${esc(asesorNombre(lead.asesor_id))}</span> ${lead.calor != null ? `<span class="badge">calor ${lead.calor}</span>` : ''}</div>
     <div class="steps">${pasos.map(([t, on]) => `<span class="step ${on ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>
@@ -1408,6 +1529,7 @@ async function abrirCliente(id) {
     <h2>Línea de tiempo</h2>
     ${items.length ? `<ul class="tl">${items.map(i => `<li class="${i.cls}"><div class="when">${fDT(i.t)}</div><div>${i.h}</div>${i.b ? `<div class="bub mut">${i.b}</div>` : ''}</li>`).join('')}</ul>` : '<div class="empty">Sin actividad registrada todavía.</div>'}`;
   $('cerrar').onclick = () => host.innerHTML = '';
+  $('irChat').onclick = () => { host.innerHTML = ''; S.chat = id; ir('chats'); };
   if (!puede) return;
   const guardar = async (boton, accion, aviso) => {
     boton.disabled = true;

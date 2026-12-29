@@ -77,7 +77,7 @@ function msg(t,c,who){ver('chat');const d=document.createElement('div');d.classN
 function ev(h,t,c){ver('panel');$('reloj').textContent=h;const d=document.createElement('div');d.className='ev '+(c||'');d.innerHTML='<time>'+h+'</time><div></div>';d.lastChild.textContent=t;$('log').append(d);$('panel').scrollTo({top:1e6,behavior:'smooth'})}
 function set(k,v){$('f-'+k).textContent=v}
 function choose(q,opts){return new Promise(r=>{const a=$('acts');a.innerHTML='';if(q){const p=document.createElement('p');p.id='ask';p.textContent=q;a.append(p)}opts.forEach(([l,v,cl])=>{const b=document.createElement('button');b.textContent=l;if(cl)b.className=cl;b.onclick=()=>{a.innerHTML='';r(v)};a.append(b)})})}
-const WA='https://wa.me/525568667571?text='+encodeURIComponent('Hola, vi el recorrido del Motor de ventas y lo quiero.');
+const WA='https://wa.me/525541754303?text='+encodeURIComponent('Hola, vi el recorrido del Motor de ventas y lo quiero.');
 const BOT='Asistente de Andrea';
 async function start(){
  const me=++run;$('chat').innerHTML='';$('fin').style.display='none';$('reloj').textContent='10:00';

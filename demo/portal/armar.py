@@ -22,7 +22,7 @@ barra = '''<div class="demobar"><b>Portal de muestra</b><span>Nombres y datos de
 <button type="button" data-rol="gerente">Ver como gerente</button><button type="button" data-rol="asesor">Ver como asesor</button>
 <button type="button" id="dSim">Celular del cliente</button><button type="button" id="dTour">Recorrido</button><button type="button" id="dReset">Reiniciar</button>
 <a href="%s">Historia guiada</a>
-<a class="cta" target="_blank" rel="noopener" href="https://wa.me/525568667571?text=Hola%%2C%%20vi%%20el%%20portal%%20de%%20muestra%%20del%%20Motor%%20de%%20ventas%%20y%%20lo%%20quiero.">Lo quiero</a></div>''' % historia
+<a class="cta" target="_blank" rel="noopener" href="https://wa.me/525541754303?text=Hola%%2C%%20vi%%20el%%20portal%%20de%%20muestra%%20del%%20Motor%%20de%%20ventas%%20y%%20lo%%20quiero.">Lo quiero</a></div>''' % historia
 estilo = '''<style>
 .demobar{position:fixed;left:0;right:0;bottom:0;z-index:80;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--drw);border-top:1px solid var(--bc);font-size:12px}
 .demobar .sp{flex:1}.demobar span{color:var(--mut)}

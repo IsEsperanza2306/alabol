@@ -307,7 +307,7 @@
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.5);
     doc.setTextColor(BG[0], BG[1], BG[2]);
-    doc.text(SITE_URL + '/certificado/' + s(v.folio) + '  |  alabolcar.com.mx  |  +52 55 6866 7571', W / 2, H - 3.5, { align: 'center' });
+    doc.text(SITE_URL + '/certificado/' + s(v.folio) + '  |  alabolcar.com.mx  |  +52 55 4175 4303', W / 2, H - 3.5, { align: 'center' });
 
     // ════════════════════════════
     // PAGINA 2 — FOTOS

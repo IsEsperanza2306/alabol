@@ -46,6 +46,6 @@ barraDemo.addEventListener('click', (e) => { if (e.target.closest('button,a')) b
 //GUIA
 boot();
 </script>'''
-ajustes = ajustes.replace('//GUIA', (aqui / 'guia.js').read_text())
+ajustes = ajustes.replace('//GUIA', (aqui / 'guia.js').read_text() + (aqui / 'registro.js').read_text())
 cambia('\nboot();\n</script>', '\n</script>\n' + barra + '\n' + ajustes)
 pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else aqui / 'index.html').write_text(s)

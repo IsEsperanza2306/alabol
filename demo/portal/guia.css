@@ -21,3 +21,6 @@ body.consim .sim{display:flex}
 .reg form{width:min(360px,100%);display:flex;flex-direction:column;gap:10px;background:var(--drw);border:1px solid var(--amb);border-radius:18px;padding:18px}
 .reg b{font-size:17px}.reg p{margin:0;color:var(--mut)}.reg small{color:var(--mut)}.reg a{color:var(--amb)}
 .reg input{border:1px solid var(--bc);border-radius:999px;padding:10px 14px;background:var(--g1);color:var(--ink);font:16px var(--f-t)}
+.regT{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.regT label{position:relative;cursor:pointer}.regT input{position:absolute;opacity:0;inset:0}
+.regT span{display:flex;align-items:center;justify-content:center;text-align:center;height:100%;border:1px solid var(--bc);border-radius:12px;padding:8px 4px;font-size:12px}
+.regT input:checked+span{background:#d4af37;border-color:#d4af37;color:#0a1f1a;font-weight:600}.regT input:focus-visible+span{outline:2px solid var(--amb);outline-offset:2px}

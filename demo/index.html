@@ -77,7 +77,7 @@ function msg(t,c,who){ver('chat');const d=document.createElement('div');d.classN
 function ev(h,t,c){ver('panel');$('reloj').textContent=h;const d=document.createElement('div');d.className='ev '+(c||'');d.innerHTML='<time>'+h+'</time><div></div>';d.lastChild.textContent=t;$('log').append(d);$('panel').scrollTo({top:1e6,behavior:'smooth'})}
 function set(k,v){$('f-'+k).textContent=v}
 function choose(q,opts){return new Promise(r=>{const a=$('acts');a.innerHTML='';if(q){const p=document.createElement('p');p.id='ask';p.textContent=q;a.append(p)}opts.forEach(([l,v,cl])=>{const b=document.createElement('button');b.textContent=l;if(cl)b.className=cl;b.onclick=()=>{a.innerHTML='';r(v)};a.append(b)})})}
-const WA='https://wa.me/525568667571?text='+encodeURIComponent('Hola, vi el recorrido del Motor de ventas y lo quiero en mi agencia.');
+const WA='https://wa.me/525568667571?text='+encodeURIComponent('Hola, vi el recorrido del Motor de ventas y lo quiero.');
 const BOT='Asistente de Andrea';
 async function start(){
  const me=++run;$('chat').innerHTML='';$('fin').style.display='none';$('reloj').textContent='10:00';
@@ -120,7 +120,7 @@ async function start(){
   msg('Hola, Carla, soy '+quien+'. Perdona la espera. Tengo tus datos, ¿te queda el sábado a las 11 para la prueba de manejo?','a',quien);if(!await ok(900))return;
   msg('Sí, ahí estaré.','c');ev('11:05','Cita para el sábado a las 11:00 en la agenda.','ok');
  }
- const f=$('fin');f.innerHTML='<h2>'+(atiende?'Atendida en 8 minutos':'No se quedó en el camino')+'</h2><ul><li><b>El cliente</b> tuvo respuesta desde el primer minuto, sin precios inventados.</li><li><b>El asesor</b> recibe la ficha lista y no vuelve a preguntar lo mismo.</li><li><b>El gerente</b> '+(atiende?'ve cada paso sin tener que preguntar.':'se entera a tiempo y puede ayudar antes de que se enfríe.')+'</li></ul><a class="cta" href="'+WA+'" target="_blank" rel="noopener">Lo quiero en mi agencia</a>';f.style.display='block';
+ const f=$('fin');f.innerHTML='<h2>'+(atiende?'Atendida en 8 minutos':'No se quedó en el camino')+'</h2><ul><li><b>El cliente</b> tuvo respuesta desde el primer minuto, sin precios inventados.</li><li><b>El asesor</b> recibe la ficha lista y no vuelve a preguntar lo mismo.</li><li><b>El gerente</b> '+(atiende?'ve cada paso sin tener que preguntar.':'se entera a tiempo y puede ayudar antes de que se enfríe.')+'</li></ul><a class="cta" href="'+WA+'" target="_blank" rel="noopener">Lo quiero</a>';f.style.display='block';
  const o=await choose('',[[atiende?'¿Y si nadie contesta?':'Ver otra vez',1,'p']]);if(o)start();
 }
 function tipoFrase(t){return t==='SUV'?'la SUV':t==='Sedán'?'el sedán':'la pickup'}

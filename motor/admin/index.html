@@ -1374,13 +1374,13 @@ async function vCotizaron() {
 async function vDemos() {
   if (S.rol !== 'admin') { $('content').innerHTML = '<div class="empty">Solo el administrador ve estos registros.</div>'; return; }
   $('content').innerHTML = '<div class="empty">Cargando…</div>';
-  const { data, error } = await sb.from('mv_demo_registros').select('id,nombre,whatsapp,agencia,created_at').order('created_at', { ascending: false }).limit(200);
+  const { data, error } = await sb.from('mv_demo_registros').select('id,nombre,whatsapp,tipo,agencia,created_at').order('created_at', { ascending: false }).limit(200);
   if (S.tab !== 'demos') return;
   if (error) { $('content').innerHTML = `<div class="msg bad">No se pudieron leer los registros: ${esc(error.message)}</div>`; return; }
   $('content').innerHTML = `<div class="row"><h2 style="margin:0">Probaron el demo</h2><span class="sp"></span><span class="mut sm">${data.length === 200 ? 'Últimos 200' : data.length + ' en total'}</span></div>
-    ${!data.length ? '<div class="empty">Todavía nadie se ha registrado.</div>' : `<div class="tw"><table><thead><tr><th>Cuándo</th><th>Persona</th><th>Agencia</th><th></th></tr></thead><tbody>${data.map(l => `<tr><td>${fDT(l.created_at)}</td>
-      <td>${esc(l.nombre)}<div class="mut sm">${esc(l.whatsapp)}</div></td><td>${esc(l.agencia || '—')}</td>
-      <td><a class="btn" target="_blank" rel="noopener" href="https://wa.me/52${esc(l.whatsapp)}?text=${encodeURIComponent(`Hola ${l.nombre}, soy Israel de Alabol. Vi que probaste el portal de muestra. ¿Te lo enseño con tu agencia?`)}">Escribirle</a></td></tr>`).join('')}</tbody></table></div>`}`;
+    ${!data.length ? '<div class="empty">Todavía nadie se ha registrado.</div>' : `<div class="tw"><table><thead><tr><th>Cuándo</th><th>Persona</th><th>Es</th><th>Agencia o lote</th><th></th></tr></thead><tbody>${data.map(l => `<tr><td>${fDT(l.created_at)}</td>
+      <td>${esc(l.nombre)}<div class="mut sm">${esc(l.whatsapp)}</div></td><td>${{ agencia: 'Agencia', lote: 'Lote', asesor: 'Asesor' }[l.tipo] || '—'}</td><td>${esc(l.agencia || '—')}</td>
+      <td><a class="btn" target="_blank" rel="noopener" href="https://wa.me/52${esc(l.whatsapp)}?text=${encodeURIComponent(`Hola ${l.nombre}, soy Israel de Alabol. Vi que probaste el portal de muestra. ¿Te lo enseño con tus clientes?`)}">Escribirle</a></td></tr>`).join('')}</tbody></table></div>`}`;
 }
 
 /* ---------- precios de guía (solo administrador) ---------- */

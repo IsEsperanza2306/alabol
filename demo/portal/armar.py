@@ -22,12 +22,12 @@ barra = '''<div class="demobar"><b>Portal de muestra</b><span>Nombres y datos de
 <button type="button" data-rol="gerente">Ver como gerente</button><button type="button" data-rol="asesor">Ver como asesor</button>
 <button type="button" id="dSim">Celular del cliente</button><button type="button" id="dTour">Recorrido</button><button type="button" id="dReset">Reiniciar</button>
 <a href="%s">Historia guiada</a>
-<a class="cta" target="_blank" rel="noopener" href="https://wa.me/525541754303?text=Hola%%2C%%20vi%%20el%%20portal%%20de%%20muestra%%20del%%20Motor%%20de%%20ventas%%20y%%20lo%%20quiero.">Lo quiero</a></div>''' % historia
+<button type="button" class="cta" id="dQuiero">Lo quiero</button></div>''' % historia
 estilo = '''<style>
 .demobar{position:fixed;left:0;right:0;bottom:0;z-index:80;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--drw);border-top:1px solid var(--bc);font-size:12px}
 .demobar .sp{flex:1}.demobar span{color:var(--mut)}
 .demobar button,.demobar a{font:600 12px var(--f-t);border:1px solid var(--bc);border-radius:999px;padding:6px 12px;background:transparent;color:var(--ink);text-decoration:none;cursor:pointer}
-.demobar button.on{border-color:var(--amb);color:var(--amb)}.demobar a.cta{background:#d4af37;border-color:#d4af37;color:#0a1f1a}
+.demobar button.on{border-color:var(--amb);color:var(--amb)}.demobar .cta{background:#d4af37;border-color:#d4af37;color:#0a1f1a}
 #vApp{padding-bottom:64px}#btnOut2,#btnRefresh,#rCsv,#rPdf{display:none}
 #dMenu{display:none}
 @media(max-width:820px){#vApp{padding-bottom:0}#dMenu{display:inline-flex}.demobar{display:none;top:62px;bottom:auto;left:8px;right:8px;border:1px solid var(--bc);border-radius:16px;padding:10px}.demobar.abierta{display:flex}.demobar .sp{display:none}}

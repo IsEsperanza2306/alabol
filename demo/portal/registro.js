@@ -6,9 +6,10 @@ const regPon = (k) => { try { localStorage.setItem(k, '1'); } catch (e) {} };
 if (location.hash === '#presentar') { window.name = 'presentar'; history.replaceState(null, '', location.pathname); }
 const sinRegistro = () => window.name === 'presentar' || regLee('mvdemo');
 let regPedido = false, regVistas = 0;
-function pedirRegistro() {
-  if (regPedido || sinRegistro()) return;
-  if (document.querySelector('.tour') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return void setTimeout(pedirRegistro, 8000);
+function pedirRegistro(yaQuiere) {
+  if (document.querySelector('.reg')) return;
+  if (!yaQuiere && (regPedido || sinRegistro())) return;
+  if (!yaQuiere && (document.querySelector('.tour') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName))) return void setTimeout(pedirRegistro, 8000);
   regPedido = true;
   const d = document.createElement('div'); d.className = 'reg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Registro');
   d.innerHTML = `<form id="regF"><b>¿Te lo mostramos con tus clientes?</b><p>Déjanos tus datos y te escribimos. Puedes seguir probando sin registrarte.</p>
@@ -42,3 +43,5 @@ if (!sinRegistro()) {
   document.addEventListener('click', (e) => { if (e.target.closest('#nav [data-s], #subnav [data-t], .simev [data-ev]') && ++regVistas === 3) setTimeout(pedirRegistro, 1500); }, true);
   setTimeout(pedirRegistro, 45000);
 }
+$('dQuiero').onclick = () => pedirRegistro(true);
+if (location.hash === '#registro') { history.replaceState(null, '', location.pathname); setTimeout(() => pedirRegistro(true), 400); }

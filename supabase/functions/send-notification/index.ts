@@ -90,7 +90,7 @@ function buildDictamenEmail(exp: any, statusText: string, esAprobado: boolean) {
     (exp.notas_verificador ? '<div style="padding:0 24px 20px"><h3 style="color:#d4af37;font-size:14px;margin:0 0 8px">Observaciones</h3><p style="font-size:13px;background:#0d2921;padding:12px;border-radius:8px">' + esc(exp.notas_verificador) + '</p></div>' : '') +
     '<div style="padding:20px 24px;text-align:center"><a href="' + certUrl + '" style="display:inline-block;background:linear-gradient(135deg,#d4af37,#c9a961);color:#0a1f1a;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px">Ver Certificado Completo</a></div>' +
     '<div style="padding:16px 24px;font-size:9px;color:#5a7a6b;line-height:1.6;border-top:1px solid rgba(212,175,55,0.1)"><p>Este reporte es un servicio informativo de revision vehicular. Alabol Car Broker NO es una autoridad legal, pericial ni gubernamental. La informacion es obtenida por peritos especializados y tiene un margen de error inherente. No nos hacemos responsables por decisiones basadas en este reporte. Consulta nuestros <a href="' + SITE_URL + '/terminos.html" style="color:#d4af37">terminos y condiciones</a> y <a href="' + SITE_URL + '/aviso-privacidad.html" style="color:#d4af37">aviso de privacidad</a>.</p></div>' +
-    '<div style="padding:12px 24px;text-align:center;font-size:11px;color:#6b8f7b"><p>Alabol Car Broker — El Tinder de los Autos</p><p>alabolcar.com.mx | WhatsApp: +52 55 6866 7571</p></div></div></body></html>';
+    '<div style="padding:12px 24px;text-align:center;font-size:11px;color:#6b8f7b"><p>Alabol Car Broker — El Tinder de los Autos</p><p>alabolcar.com.mx | WhatsApp: +52 55 4175 4303</p></div></div></body></html>';
 }
 
 function buildNuevaSolicitudEmail(exp: any) {
@@ -119,7 +119,7 @@ function buildNuevaSolicitudEmail(exp: any) {
     '<a href="' + peritoUrl + '" style="display:inline-block;background:#0d2921;border:1px solid #d4af37;color:#d4af37;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:13px">Abrir Panel Perito</a>' +
     '</div>' +
     '<div style="padding:16px 24px;font-size:10px;color:#5a7a6b;line-height:1.6;border-top:1px solid rgba(212,175,55,0.1);text-align:center"><p style="margin:0">Este es un aviso interno. El cliente ya recibio confirmacion.</p></div>' +
-    '<div style="padding:12px 24px;text-align:center;font-size:11px;color:#6b8f7b"><p>Alabol Car Broker — El Tinder de los Autos</p><p>alabolcar.com.mx | WhatsApp: +52 55 6866 7571</p></div></div></body></html>';
+    '<div style="padding:12px 24px;text-align:center;font-size:11px;color:#6b8f7b"><p>Alabol Car Broker — El Tinder de los Autos</p><p>alabolcar.com.mx | WhatsApp: +52 55 4175 4303</p></div></div></body></html>';
 }
 
 function buildConfirmacionEmail(exp: any) {
@@ -129,5 +129,5 @@ function buildConfirmacionEmail(exp: any) {
     '<div style="padding:24px;text-align:center"><h2 style="color:white;font-size:20px;margin:0 0 8px">Tu background check esta en camino</h2><p style="color:#d4af37;font-size:28px;font-weight:bold;margin:12px 0">' + esc(exp.folio) + '</p><p style="font-size:14px;line-height:1.6">Recibimos la solicitud para verificar tu <strong style="color:white">' + vehiculo + '</strong>. Te notificaremos cuando el dictamen este listo.</p></div>' +
     '<div style="padding:20px 24px;text-align:center"><a href="' + SITE_URL + '/certificado/' + esc(exp.folio) + '" style="display:inline-block;background:linear-gradient(135deg,#d4af37,#c9a961);color:#0a1f1a;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px">Consultar Estado</a></div>' +
     '<div style="padding:16px 24px;font-size:9px;color:#5a7a6b;line-height:1.6;border-top:1px solid rgba(212,175,55,0.1)"><p>Este reporte es un servicio informativo de revision vehicular. Alabol Car Broker NO es una autoridad legal, pericial ni gubernamental. La informacion es obtenida por peritos especializados y tiene un margen de error inherente. No nos hacemos responsables por decisiones basadas en este reporte. Consulta nuestros <a href="' + SITE_URL + '/terminos.html" style="color:#d4af37">terminos y condiciones</a> y <a href="' + SITE_URL + '/aviso-privacidad.html" style="color:#d4af37">aviso de privacidad</a>.</p></div>' +
-    '<div style="padding:12px 24px;text-align:center;font-size:11px;color:#6b8f7b"><p>Alabol Car Broker — El Tinder de los Autos</p><p>alabolcar.com.mx | WhatsApp: +52 55 6866 7571</p></div></div></body></html>';
+    '<div style="padding:12px 24px;text-align:center;font-size:11px;color:#6b8f7b"><p>Alabol Car Broker — El Tinder de los Autos</p><p>alabolcar.com.mx | WhatsApp: +52 55 4175 4303</p></div></div></body></html>';
 }

@@ -203,9 +203,10 @@ main{max-width:1120px;margin:0 auto;padding:18px 14px 100px}
 <section class="login hide" id="login">
   <form class="card" id="loginForm">
     <h1>Panel de ventas</h1>
-    <p>Escribe tu correo y te mandamos un enlace para entrar. No necesitas contraseña.</p>
+    <p>Si es tu primera vez, entra con Google. Si ya tienes cuenta, también puedes pedir un enlace a tu correo.</p>
     <div class="f"><label for="email">Correo</label><input id="email" type="email" autocomplete="email" required></div>
     <button class="btn pri" type="submit">Enviarme el enlace</button>
+    <button class="btn" type="button" id="btnGoogle">Continuar con Google</button>
     <p id="loginMsg" role="status"></p>
   </form>
 </section>
@@ -225,6 +226,7 @@ main{max-width:1120px;margin:0 auto;padding:18px 14px 100px}
     <button role="tab" data-v="metricas" aria-selected="false">Métricas</button>
   </nav></div>
   <main>
+    <div id="cuenta" class="card row hide" style="margin-bottom:12px"></div>
     <section class="view" id="v-hoy"></section>
     <section class="view hide" id="v-pipeline"></section>
     <section class="view hide" id="v-videos"></section>
@@ -302,9 +304,10 @@ function A(){return S.asesor||{};}
 function iniciar(){
   $('#app').classList.remove('hide');$('#login').classList.add('hide');
   if(DEMO)$('#demoBand').classList.remove('hide');
-  (DEMO?Promise.resolve():sb.rpc('mv_vincular_cuenta')).catch(function(){}).then(db.asesores).then(function(as){
+  (DEMO?Promise.resolve():sb.rpc('mv_vincular_cuenta')).catch(function(){}).then(miCuenta).then(db.asesores).then(function(as){
+    if(S.cuenta&&S.cuenta.estado==='suspendida'){$('#v-hoy').innerHTML='<div class="empty">Tu cuenta está suspendida. Tus clientes siguen guardados; se reactiva al registrar tu pago.</div>';return;}
     S.asesores=as||[];
-    if(!S.asesores.length){$('#v-hoy').innerHTML='<div class="empty">Tu correo todavía no está dado de alta como asesor. Pide a tu administrador que te registre con este correo.</div>';return;}
+    if(!S.asesores.length){$('#v-hoy').innerHTML='<div class="empty">Este acceso todavía no está dado de alta como asesor. Entra con la cuenta de Google del correo que registraste.</div>';return;}
     var sel=$('#asesorSel');
     if(S.asesores.length>1){sel.classList.remove('hide');$('.top-t').classList.add('multi');sel.innerHTML=S.asesores.map(function(a){return '<option value="'+a.id+'">'+esc(a.nombre)+' · '+esc(a.marca)+'</option>';}).join('');}
     var guardado=null;try{guardado=localStorage.getItem('mv_asesor');}catch(e){}
@@ -314,12 +317,26 @@ function iniciar(){
     if(sb){sb.channel('mv').on('postgres_changes',{event:'INSERT',schema:'public',table:'mv_leads'},function(p){if(p.new.asesor_id===A().id){toast('Nuevo lead '+p.new.folio);cargar();}}).subscribe();}
   }).catch(function(e){toast('No se pudo cargar: '+e.message);});
 }
+/* ====== cuenta de asesor independiente (null para asesores de agencia) ====== */
+function miCuenta(){
+  if(DEMO)return Promise.resolve();
+  return sb.rpc('mv_mi_cuenta').then(function(r){S.cuenta=r.data||null;},function(){S.cuenta=null;});
+}
+function pintarCuenta(){
+  var c=S.cuenta;if(!c||c.asesor_id!==A().id)return;
+  $('.tabs button[data-v="videos"]').classList.add('hide');
+  var n=S.leads.filter(function(l){return l.etapa!=='vendido'&&l.etapa!=='perdido';}).length,url=location.origin+'/asesor/?a='+c.slug,x=$('#cuenta');
+  x.innerHTML='<div><b>'+n+' de '+c.limite+' clientes activos</b>'+(n>=c.limite?'<br><small class="venc">Llegaste al límite. Los que lleguen por tu página se siguen guardando.</small>':'')
+    +'</div><span class="spacer"></span><a class="btn sm" href="'+esc(url)+'" target="_blank" rel="noopener">Ver mi página</a><button class="btn sm pri" type="button" id="copiarPag">Copiar mi enlace</button><a href="/asesor/terminos.html" target="_blank" rel="noopener"><small>Términos</small></a>';
+  x.classList.remove('hide');
+  $('#copiarPag').addEventListener('click',function(){navigator.clipboard.writeText(url).then(function(){toast('Enlace copiado');},function(){toast(url);});});
+}
 $('#asesorSel').addEventListener('change',function(){S.asesor=S.asesores.filter(function(a){return a.id===this.value;},this)[0];try{localStorage.setItem('mv_asesor',S.asesor.id);}catch(e){}cargar();});
 $('#salir').addEventListener('click',function(){if(sb)sb.auth.signOut().then(function(){location.reload();});else location.href=location.pathname;});
 
 function cargar(){
-  $('#title').textContent=A().nombre;$('#subt').textContent=A().marca+(A().slug?' · '+A().slug:'');var ini=(A().nombre||'MV').split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase(),fa=A().foto_avatar_url||A().foto_url;$('#avIni').innerHTML=fa?'<img src="'+esc(fa)+'" alt="">':esc(ini);
-  return Promise.all([db.tareas(A().id),db.leads(A().id)]).then(function(r){S.tareas=r[0]||[];S.leads=r[1]||[];pintar();});
+  $('#title').textContent=A().nombre;$('#subt').textContent=[A().marca,A().slug].filter(Boolean).join(' · ');var ini=(A().nombre||'MV').split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase(),fa=A().foto_avatar_url||A().foto_url;$('#avIni').innerHTML=fa?'<img src="'+esc(fa)+'" alt="">':esc(ini);
+  return Promise.all([db.tareas(A().id),db.leads(A().id)]).then(function(r){S.tareas=r[0]||[];S.leads=r[1]||[];pintarCuenta();pintar();});
 }
 var vista='hoy';
 function pintar(){
@@ -400,7 +417,7 @@ function abrirLead(id){
   abrirDrawer('Cargando…','<div class="empty">Cargando…</div>');
   Promise.all([db.lead(id),db.eventos(id),db.tareasLead(id)]).then(function(r){
     var l=r[0],evs=r[1]||[],ts=r[2]||[];
-    var saludo='Hola '+(l.nombre||'')+', soy '+A().nombre.split(' ')[0]+', tu asesora '+A().marca+'. Te escribo por tu folio '+l.folio+(l.modelo?' del '+l.modelo+(l.version?' '+l.version:''):'')+'.';
+    var saludo='Hola '+(l.nombre||'')+', soy '+A().nombre.split(' ')[0]+(A().marca?', de '+A().marca:'')+'. Te escribo por tu folio '+l.folio+(l.modelo?' del '+l.modelo+(l.version?' '+l.version:''):'')+'.';
     var opts=ETAPAS.map(function(e){return '<option value="'+e[0]+'"'+(e[0]===l.etapa?' selected':'')+'>'+e[1]+'</option>';}).join('');
     var fp=l.fecha_prueba?new Date(new Date(l.fecha_prueba)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
     $('#dTitle').textContent=(l.nombre||'@'+(l.usuario_red||''))+' · '+l.folio;
@@ -496,6 +513,7 @@ function vMetricas(){
     var pasos=[['Comentarios',c('comentario')],['Links con folio',c('link_entregado')],['Visitas a la landing',visitas],['Leads',L.length],
       ['Contactados',L.filter(function(l){return l.etapa!=='nuevo';}).length],['Prueba o más',L.filter(function(l){return ['prueba','cotizacion','apartado','vendido'].indexOf(l.etapa)>=0;}).length],
       ['Vendidos',L.filter(function(l){return l.etapa==='vendido';}).length]];
+    if(S.cuenta)pasos=pasos.slice(2);
     var max=Math.max.apply(null,pasos.map(function(p){return p[1];}).concat([1]));
     var tiempos=L.filter(function(l){return l.primer_contacto_at;}).map(function(l){return (new Date(l.primer_contacto_at)-new Date(l.created_at))/6e4;}).sort(function(a,b){return a-b;});
     var med=tiempos.length?tiempos[Math.floor(tiempos.length/2)]:null;
@@ -518,6 +536,7 @@ function vMetricas(){
 /* ====== login ====== */
 if(DEMO){iniciar();}
 else{
+  $('#btnGoogle').addEventListener('click',function(){sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}).then(function(r){if(r.error)$('#loginMsg').textContent=r.error.message;});});
   sb.auth.getSession().then(function(r){if(r.data.session)iniciar();else $('#login').classList.remove('hide');});
   sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_IN'&&$('#app').classList.contains('hide'))iniciar();});
   $('#loginForm').addEventListener('submit',function(e){e.preventDefault();var b=e.target.querySelector('button');b.disabled=true;

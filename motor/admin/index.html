@@ -413,6 +413,7 @@ tbody td:first-child b{font:600 12px var(--f-m);letter-spacing:.02em}
 <div id="toastHost"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="modulos.js?v=1"></script>
 <script>
 const SB_URL = 'https://rgnunjngtsgqgvplawfr.supabase.co';
 const SB_KEY = 'sb_publishable_G6asVlNL8PHZamCS6r1_lQ_VeV-wsL3'; // llave publicable: la seguridad la da RLS + login
@@ -565,22 +566,22 @@ const ICO = {
 const NAV = {
   admin: [
     ['hoy', 'Hoy', [['resumen', 'Resumen'], ['atencion', 'Atención'], ['midia', 'Pendientes'], ['seguimiento', 'Ritmo del equipo']]],
-    ['clientes', 'Clientes', [['tablero', 'Tablero'], ['chats', 'Conversaciones'], ['leads', 'Lista'], ['posventa', 'Postventa']]],
-    ['autos', 'Autos', [['tomas', 'A cuenta'], ['cotizaron', 'Cotizaron su auto'], ['precios', 'Precios']]],
+    ['clientes', 'Clientes', [['tablero', 'Tablero'], ['chats', 'Conversaciones'], ['leads', 'Lista'], ['posventa', 'Postventa'], ['recompra', 'Fechas y recompra'], ['club', 'Club'], ['creditos', 'Créditos']]],
+    ['autos', 'Autos', [['tomas', 'A cuenta'], ['seminuevos', 'Seminuevos'], ['cotizaron', 'Cotizaron su auto'], ['precios', 'Precios']]],
     ['reportes', 'Reportes', [['reportes', 'Reportes']]],
     ['equipo', 'Agencias', [['agencias', 'Agencias'], ['asesores', 'Asesores']]],
     ['whatsapp', 'WhatsApp', [['envios', 'Envíos']]],
   ],
   gerente: [
     ['hoy', 'Hoy', [['resumen', 'Resumen'], ['atencion', 'Atención'], ['midia', 'Pendientes'], ['seguimiento', 'Ritmo del equipo']]],
-    ['clientes', 'Clientes', [['tablero', 'Tablero'], ['chats', 'Conversaciones'], ['leads', 'Lista'], ['posventa', 'Postventa']]],
-    ['autos', 'Autos', [['tomas', 'A cuenta']]],
+    ['clientes', 'Clientes', [['tablero', 'Tablero'], ['chats', 'Conversaciones'], ['leads', 'Lista'], ['posventa', 'Postventa'], ['recompra', 'Fechas y recompra'], ['club', 'Club'], ['creditos', 'Créditos']]],
+    ['autos', 'Autos', [['tomas', 'A cuenta'], ['seminuevos', 'Seminuevos']]],
     ['reportes', 'Reportes', [['reportes', 'Reportes']]],
     ['equipo', 'Equipo', [['asesores', 'Asesores']]],
   ],
   asesor: [
     ['hoy', 'Mi día', [['midia', 'Mi día']]],
-    ['clientes', 'Mis clientes', [['chats', 'Conversaciones'], ['tablero', 'Tablero']]],
+    ['clientes', 'Mis clientes', [['chats', 'Conversaciones'], ['tablero', 'Tablero'], ['recompra', 'Fechas y recompra'], ['club', 'Club'], ['creditos', 'Créditos']]],
     ['autos', 'Mis autos', [['tomas', 'A cuenta']]],
   ],
 };
@@ -662,6 +663,7 @@ function render() {
   if (S.tab === 'midia') return vMiDia();
   if (S.tab === 'seguimiento') return vSeguimiento();
   if (S.tab === 'posventa') return vPosventa();
+  if (ES_TAB_MOD.includes(S.tab)) return vModulo();
   if (S.tab === 'reportes') return vReportes();
   if (S.tab === 'agencias') return vAgencias();
   if (S.tab === 'leads') return vLeads();
@@ -1278,10 +1280,11 @@ async function vTomas() {
       <div class="row" style="margin-top:10px;flex-wrap:wrap">${listas.map(f => `<a href="${esc(url[f.ruta])}" target="_blank" rel="noopener noreferrer"><img src="${esc(url[f.ruta])}" alt="Foto de ${esc(t.folio)}" loading="lazy" style="width:120px;height:90px;object-fit:cover;border-radius:8px"></a>`).join('') || '<span class="mut sm">Sin fotos guardadas.</span>'}</div>
       ${fotos.length > listas.length ? `<div class="mut sm">${fotos.length - listas.length} foto(s) pendientes o con error.</div>` : ''}
       ${analisisHTML(t.analisis)}
-      <div class="row" style="margin-top:10px">${listas.length ? `<button class="btn tfoto" data-id="${esc(t.id)}">${t.analisis ? 'Volver a analizar' : 'Analizar fotos'}</button>` : ''}</div>
+      <div class="row" style="margin-top:10px">${listas.length ? `<button class="btn tfoto" data-id="${esc(t.id)}">${t.analisis ? 'Volver a analizar' : 'Analizar fotos'}</button>` : ''}${S.rol === 'asesor' ? '' : ['tomada_agencia', 'comprada'].includes(t.estado) ? '<span class="badge ok">En seminuevos</span>' : `<button class="btn tinv" data-id="${esc(t.id)}">La agencia lo toma: pasar a seminuevos</button>`}</div>
       ${S.rol === 'admin' ? `<div class="valor" data-t="${esc(t.id)}"><span class="mut sm">Buscando el precio de referencia…</span></div>` : ''}</div>`;
   }).join('') || '<div class="empty">Todavía no hay autos a cuenta.</div>');
   document.querySelectorAll('.valor').forEach(box => valorGuia(box, T.find(t => String(t.id) === box.dataset.t)));
+  document.querySelectorAll('.tinv').forEach(b => b.onclick = async () => { if (confirm('¿La agencia toma este auto? Entra al inventario de seminuevos.') && await llamar('mv_toma_a_inventario', { p_toma: b.dataset.id }, b)) { toast('Listo, ya está en seminuevos.'); vTomas(); } });
   document.querySelectorAll('.tfoto').forEach(b => b.onclick = async () => {
     b.disabled = true; b.textContent = 'Analizando…';
     const { error } = await sb.functions.invoke('mv-toma-analisis', { body: { toma_id: b.dataset.id } });

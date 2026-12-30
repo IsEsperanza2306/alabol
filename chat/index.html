@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Alabol Chat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d2921">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Alabol Chat">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../logo-circular.png">
+<style>
+:root{--top:#0d2921;--topink:#fff;--oro:#d4af37;--bg:#efeae2;--card:#fff;--ink:#111b17;--mut:#667a71;--hair:#dfe5e1;--mio:#d9f6d3;--bot:#fff4cf;--ok:#13764f;--warn:#9a6b00;--bad:#b03a2c;--check:#2b8fd6}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1310;--card:#17261f;--ink:#eef4f0;--mut:#93aa9f;--hair:#22362d;--mio:#14503b;--bot:#3a3316;--ok:#4fd39a;--warn:#e3bd4a;--bad:#ff8574;--check:#63c1ff}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+#app{position:fixed;left:0;right:0;top:0;height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:var(--top);color:var(--topink);min-height:56px}
+header button{background:none;border:0;color:inherit;padding:0;min-width:44px;height:44px}
+.av{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:linear-gradient(145deg,#f4e5b0,#d4af37);color:#0a1f1a}
+header .quien{flex:1;min-width:0;text-align:left;display:flex;align-items:center;gap:10px}
+.dos{min-width:0;flex:1}
+.dos b,.dos span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .dos span{font-size:13px;opacity:.75}
+.pill{font-size:13px;border:1px solid rgba(244,229,176,.5)!important;border-radius:99px;padding:0 14px!important;height:34px!important;color:#f4e5b0!important}
+.aviso{padding:7px 14px;font-size:13.5px;text-align:center;background:var(--card);border-bottom:1px solid var(--hair)}
+.aviso.ok{color:var(--ok)}.aviso.warn{color:var(--warn)}.aviso.bad{color:var(--bad);font-weight:600}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#msgs{padding:10px 10px 6px;display:flex;flex-direction:column;gap:3px}
+.dia{align-self:center;font-size:12px;color:var(--mut);background:var(--card);padding:3px 12px;border-radius:10px;margin:8px 0 6px}
+.b{max-width:84%;padding:7px 10px 5px;border-radius:12px;background:var(--card);align-self:flex-start;box-shadow:0 1px 1px rgba(0,0,0,.12);overflow-wrap:anywhere;white-space:pre-wrap}
+.b.asesor{align-self:flex-end;background:var(--mio)}
+.b.asistente{align-self:flex-end;background:var(--bot)}
+.b .de{display:block;font-size:12px;font-weight:700;color:var(--warn)}
+.b .h{float:right;margin:6px 0 0 10px;font-size:11px;color:var(--mut);white-space:nowrap}
+.b .h .t{letter-spacing:-3px;margin-right:3px;font-size:12px}
+.b .h .leido{color:var(--check)}
+.b.fallo{outline:1px solid var(--bad)}
+.b.cambio{margin-top:8px}
+footer{background:var(--card);border-top:1px solid var(--hair);padding:6px 8px calc(env(safe-area-inset-bottom) + 8px)}
+#rapidas{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+#rapidas button{flex:none;font-size:14px;padding:7px 13px;border-radius:99px;border:1px solid var(--hair);background:var(--bg)}
+#f{display:flex;gap:8px;align-items:flex-end}
+#txt{flex:1;min-width:0;resize:none;border:1px solid var(--hair);border-radius:22px;background:var(--bg);padding:10px 16px;max-height:132px;height:44px;outline-color:var(--oro)}
+#enviar{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:#13764f;color:#fff;display:grid;place-items:center}
+#enviar:disabled{opacity:.45}
+.cerrado{font-size:14px;color:var(--mut);text-align:center;padding:8px}
+.pri{display:block;width:100%;min-height:46px;margin-top:8px;border:0;border-radius:12px;background:#13764f;color:#fff;font-weight:600}
+.sec{display:block;width:100%;min-height:46px;margin-top:8px;border:1px solid var(--hair);border-radius:12px;background:var(--card)}
+.fila{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:12px 14px;background:var(--card);border:0;border-bottom:1px solid var(--hair)}
+.fila span.sub{color:var(--mut);font-size:14px}
+.der{flex:none;font-size:12px;color:var(--mut);text-align:right}
+.der.ok,.der.warn,.der.bad{font-weight:700}.der.ok{color:var(--ok)}.der.warn{color:var(--warn)}.der.bad{color:var(--bad)}
+.vacio{padding:40px 24px;text-align:center;color:var(--mut)}
+#hoja{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#hoja>div{width:100%;max-width:560px;max-height:85dvh;overflow-y:auto;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 16px}dt{color:var(--mut)}dd{margin:0;text-align:right;font-weight:600}
+.etapas{display:flex;flex-wrap:wrap;gap:8px}
+.etapas button{padding:9px 14px;border-radius:99px;border:1px solid var(--hair);background:var(--bg)}
+.etapas button.on{background:#13764f;border-color:#13764f;color:#fff}
+#login{margin:auto;width:100%;max-width:340px;padding:24px;text-align:center}
+#login img{width:84px;height:84px}
+#login input{width:100%;margin-top:8px;padding:12px 14px;border:1px solid var(--hair);border-radius:12px;background:var(--card)}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;z-index:9;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="hoja" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="datos.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>

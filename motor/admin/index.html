@@ -714,11 +714,12 @@ async function pintarHilo(nuevo) {
   if (nuevo || h.dataset.id !== id || h.dataset.puede !== String(data.puede_responder)) {
     h.dataset.id = id; h.dataset.puede = String(data.puede_responder); h.dataset.firma = ''; nuevo = true;
     const porque = data.bloqueo_prueba ? 'El sistema está en modo prueba: solo se puede contestar al cliente de prueba.'
-      : data.ventana_hasta && new Date(data.ventana_hasta) < Date.now() ? 'Pasaron 24 horas desde su último mensaje. WhatsApp solo deja escribirle con una plantilla aprobada, y todavía no hay.'
+      : data.ventana_hasta && new Date(data.ventana_hasta) < Date.now() ? 'Pasaron 24 horas desde su último mensaje. WhatsApp solo deja escribirle con una plantilla aprobada.'
       : 'Aquí solo puedes leer.';
     h.innerHTML = `<div class="chead"><button type="button" class="btn volver" id="cVolver" aria-label="Volver a la lista">‹</button><div class="tx"><b>${esc(l.nombre || 'Sin nombre')} <span class="mut sm">${esc(l.folio || '')}</span></b><span class="mut sm">${esc(l.modelo || 'Sin modelo')}</span></div>${S.leads.some(x => x.id === id) ? '<button type="button" class="btn" id="cFicha">Ficha</button>' : ''}</div>
       <div class="cmsgs" id="cMsgs"></div>
-      ${data.puede_responder ? `<form class="cform" id="cForm"><textarea id="cTxt" rows="2" maxlength="1000" placeholder="Escribe tu respuesta" aria-label="Respuesta">${esc(S.borradores[id] || '')}</textarea><button class="btn pri" id="cEnviar">Enviar</button></form>` : `<div class="msg">${porque}</div>`}`;
+      ${data.puede_responder ? `<form class="cform" id="cForm"><textarea id="cTxt" rows="2" maxlength="1000" placeholder="Escribe tu respuesta" aria-label="Respuesta">${esc(S.borradores[id] || '')}</textarea><button class="btn pri" id="cEnviar">Enviar</button></form>` : `<div class="msg">${porque}${!data.bloqueo_prueba && (!data.ventana_hasta || new Date(data.ventana_hasta) < Date.now()) ? '<div id="cRet" style="margin-top:8px"><button type="button" class="btn pri" id="cRetVer">Retomar conversación</button></div>' : ''}</div>`}`;
+    if ($('cRetVer')) $('cRetVer').onclick = () => verRetomar(id);
     $('cVolver').onclick = () => { S.chat = ''; $('chats').classList.remove('abierto'); document.body.classList.remove('conchat'); marcarChat(); };
     if ($('cFicha')) $('cFicha').onclick = () => abrirCliente(id);
     if ($('cForm')) {
@@ -742,6 +743,26 @@ async function pintarHilo(nuevo) {
   const QUIEN = { cliente: 'Cliente', asesor: 'Asesor', asistente: 'Asistente' };
   c.innerHTML = data.mensajes.map(m => `<div class="bbl ${m.de}"><div class="bub">${esc(m.texto)}</div><div class="when">${QUIEN[m.de]} · ${fDT(m.at)}${m.estado ? ' · ' + esc(ESTADO_MSG[m.estado] || m.estado) : ''}</div></div>`).join('') || '<div class="empty">Sin mensajes todavía.</div>';
   if (abajo) c.scrollTop = c.scrollHeight;
+}
+
+// Pasadas 24 h solo se puede retomar con la plantilla aprobada: se muestra el texto y el asesor decide.
+async function verRetomar(id) {
+  const caja = $('cRet'); if (!caja) return;
+  caja.innerHTML = 'Cargando…';
+  const { data, error } = await sb.rpc('mv_retomar_datos', { p_lead: id });
+  if ($('cRet') !== caja) return;
+  if (error || !data.puede) { caja.textContent = error ? 'Todavía no se puede retomar desde aquí: ' + error.message : data.motivo; return; }
+  caja.innerHTML = `<div class="bbl asesor" style="max-width:100%"><div class="bub">${esc(data.texto)}</div><div class="when">Con botones: Sigamos · Ciérrala, gracias</div></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn pri" id="cRetEnviar">Enviar este mensaje</button><button type="button" class="btn" id="cRetNo">Cancelar</button></div>`;
+  const llave = crypto.randomUUID();
+  $('cRetNo').onclick = () => { caja.innerHTML = '<button type="button" class="btn pri" id="cRetVer">Retomar conversación</button>'; $('cRetVer').onclick = () => verRetomar(id); };
+  $('cRetEnviar').onclick = async () => {
+    $('cRetEnviar').disabled = true;
+    const r = await sb.rpc('mv_retomar', { p_lead: id, p_llave: llave });
+    if (r.error) { if ($('cRetEnviar')) $('cRetEnviar').disabled = false; return toast('No se pudo enviar: ' + r.error.message); }
+    caja.textContent = r.data.estado === 'pendiente' ? 'Enviado. Cuando conteste, podrás escribirle directo.' : 'No salió (estado: ' + r.data.estado + ').';
+    await pintarHilo(); pintarLista();
+  };
 }
 
 async function vAtencion() {

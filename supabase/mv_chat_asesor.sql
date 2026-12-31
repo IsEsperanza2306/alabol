@@ -1,4 +1,4 @@
--- Chat del asesor en /chat/. SIN APLICAR: requiere el sí de Israel (manda WhatsApp a asesores reales).
+-- Chat del asesor en /chat/. Aplicado el 30-dic-2026 con el sí de Israel (manda WhatsApp a asesores reales).
 -- 1) El enlace de los avisos abre el chat del celular en vez del panel.
 do $do$
 declare d text := pg_get_functiondef('public.mv_envios_enlace_panel()'::regprocedure);
@@ -18,7 +18,7 @@ begin
     select * into l from mv_leads where id = new.lead_id;
     -- mientras el asistente lleva la plática no se avisa
     if l.id is null or coalesce(l.opt_out,false) or l.etapa in ('vendido','perdido')
-       or l.recep_paso is distinct from 'fin' or l.asesor_id = mv_bandeja_id() then return null; end if;
+       or coalesce(l.recep_paso,'fin') <> 'fin' or l.asesor_id = mv_bandeja_id() then return null; end if;
     select max(enviado_at) into v_ult from mv_mensajes where lead_id = l.id and direccion = 'saliente' and emisor = 'asesor';
     if exists (select 1 from mv_envios e where e.lead_id = l.id and e.destinatario_tipo = 'asesor'
                  and e.created_at > greatest(coalesce(v_ult,'-infinity'), now() - interval '30 minutes')

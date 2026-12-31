@@ -1196,7 +1196,7 @@ async function vAgencias() {
         <label>WABA ID (Meta)<input type="text" data-f="waba_id" value="${esc(a.waba_id || '')}"></label>
         <label>WhatsApp del gerente (recibe el resumen diario)<input type="text" data-g="1" value="${esc(((as.find(x => x.gerente_whatsapp) || {}).gerente_whatsapp || '').replace(/^52/, ''))}" placeholder="10 dígitos" inputmode="numeric"></label>
         <label>Estado<select data-f="estado"><option value="activa" ${a.estado === 'activa' ? 'selected' : ''}>activa</option><option value="pausada" ${a.estado === 'pausada' ? 'selected' : ''}>pausada</option></select></label></div>
-      <div class="row" style="margin-top:10px"><button class="btn gsave">Guardar</button><span class="mut sm">Aquí solo van identificadores. Los tokens de Meta nunca se guardan en el panel.</span></div></div>`; }).join('') || '<div class="empty">Aún no hay agencias.</div>'}`;
+      <div class="row" style="margin-top:10px"><button class="btn gsave">Guardar</button><a class="btn" href="/motor/conectar/">Conectar WhatsApp</a><span class="mut sm">Aquí solo van identificadores. Los tokens de Meta nunca se guardan en el panel.</span></div></div>`; }).join('') || '<div class="empty">Aún no hay agencias.</div>'}`;
   $('btnNuevaAg').onclick = async () => { const n = $('nuevaAg').value.trim(); if (n.length < 3) { toast('Escribe el nombre de la agencia.'); return; }
     const { error } = await sb.from('mv_agencias').insert({ nombre: n }); if (error) { toast('No se pudo crear: ' + error.message); return; } toast('Agencia creada'); vAgencias(); };
   $('btnInv').onclick = async () => { const m = $('invMail').value.trim(); if (!m) { toast('Escribe el correo.'); return; }

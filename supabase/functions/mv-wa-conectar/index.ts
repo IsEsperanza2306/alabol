@@ -1,0 +1,65 @@
+// Conecta el WhatsApp de una agencia: canjea el código de Embedded Signup y guarda la conexión.
+// NO suscribe webhooks, NO registra números y NO envía mensajes. verify_jwt = true.
+// Mientras mv-webhook-meta no distinga números, suscribir aquí metería a los clientes de la agencia como si fueran de Alabol.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { conectarConMeta, ErrorConexion } from "./meta.ts";
+
+const ORIGEN = "https://alabolcar.com.mx";
+const APP_ID = "1633798228550303";
+const WABA_ALABOL = "2086537705340299";
+const cors = {
+  "Access-Control-Allow-Origin": ORIGEN,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const secreto = Deno.env.get("WA_ALABOL_APP_SECRET") ?? "";
+  const configId = Deno.env.get("WA_ALABOL_CONFIG_ID") ?? "";
+  const uc = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } }, auth: { persistSession: false },
+  });
+  const { data: u } = await uc.auth.getUser((req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, ""));
+  if (!u?.user) return json({ error: "Entra a tu portal para continuar." }, 401);
+
+  let b: any;
+  try { b = await req.json(); } catch { return json({ error: "Solicitud inválida" }, 400); }
+
+  if (b?.accion === "ajustes") return json({ app_id: APP_ID, config_id: configId, listo: Boolean(secreto && configId) });
+  if (b?.accion !== "conectar") return json({ error: "Solicitud inválida" }, 400);
+  if (!secreto || !configId) return json({ error: "La conexión todavía no está activada." }, 503);
+
+  const agencia = String(b.agencia ?? "");
+  const { data: mias, error: eMias } = await uc.rpc("mv_wa_mis_agencias");
+  if (eMias || !(mias ?? []).includes(agencia)) return json({ error: "Solo la gerencia de la agencia puede conectar su WhatsApp." }, 403);
+  const code = String(b.code ?? "");
+  if (!code || code.length > 2000) return json({ error: "Meta no entregó la autorización. Inténtalo de nuevo." }, 400);
+
+  try {
+    const c = await conectarConMeta({ code, waba: b.waba_id, phone: b.phone_number_id }, { appId: APP_ID, appSecret: secreto, wabaPropia: WABA_ALABOL });
+    const sb = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { error } = await sb.rpc("mv_wa_guardar", {
+      p_agencia: agencia, p_waba: c.waba, p_phone: c.phone,
+      p_business: /^[0-9]{5,30}$/.test(String(b.business_id ?? "")) ? String(b.business_id) : null,
+      p_telefono: c.telefono, p_nombre: c.nombre, p_coexistencia: c.coexistencia,
+      p_token: c.token, p_expira: c.expira, p_usuario: u.user.id,
+    });
+    if (error) {
+      if (/OTRA_AGENCIA/.test(error.message)) return json({ error: "Ese WhatsApp ya está conectado a otra agencia." }, 409);
+      console.error("guardar", error.code);
+      return json({ error: "Meta autorizó, pero no se pudo guardar la conexión. Inténtalo de nuevo." }, 500);
+    }
+    return json({ telefono: c.telefono, nombre: c.nombre, estado: c.coexistencia ? "conectada" : "falta_registro" });
+  } catch (e) {
+    if (e instanceof ErrorConexion) return json({ error: e.message }, 400);
+    console.error("conectar", (e as Error).name);
+    return json({ error: "No se pudo conectar. Inténtalo de nuevo." }, 500);
+  }
+});

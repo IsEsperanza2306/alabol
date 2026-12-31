@@ -13,6 +13,13 @@
 <script>
 // XSS sanitizer — escapes user data before innerHTML
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+// Neutraliza lo que escribió un visitante antes de pintarlo (etiquetas, comillas y entidades)
+function limpia(x){
+  if(typeof x==='string') return x.replace(/[<>]/g,'').replace(/"/g,'”').replace(/'/g,'’').replace(/&(?=#|\w+(;|[^\w=]|$))/g,'＆');
+  if(Array.isArray(x)) return x.map(limpia);
+  if(x&&typeof x==='object'){var o={};Object.keys(x).forEach(function(k){o[limpia(k)]=limpia(x[k])});return o;}
+  return x;
+}
 // Auth guard
 (async function(){
   var SU='https://rgnunjngtsgqgvplawfr.supabase.co';
@@ -528,13 +535,13 @@ async function loadAll(){
       sb.from('citas').select('*').order('created_at',{ascending:false}),
       sb.from('perfiles').select('*').order('created_at',{ascending:false})
     ]);
-    G.leads = leadsR.data || [];
-    G.inv = invR.data || [];
-    G.visits = visitsR.data || [];
-    G.funnel = funnelR.data || [];
-    G.citas = citasR.data || [];
+    G.leads = limpia(leadsR.data || []);
+    G.inv = limpia(invR.data || []);
+    G.visits = limpia(visitsR.data || []);
+    G.funnel = limpia(funnelR.data || []);
+    G.citas = limpia(citasR.data || []);
     G.apps = [];
-    G.perfiles = perfilesR.data || [];
+    G.perfiles = limpia(perfilesR.data || []);
     asesores = G.perfiles.filter(function(a){return (a.rol==='admin'||a.rol==='asesor')&&a.activo});
   } catch(e){ console.error('Load error:',e); }
   renderCurrentTab();
@@ -1296,8 +1303,8 @@ async function renderVerificaciones(){
     sb.from('verificaciones').select('*').order('created_at',{ascending:false}).limit(100),
     sb.from('verificadores').select('*').order('nombre',{ascending:true})
   ]);
-  verifData    = vR.data || [];
-  verifPeritosData = pR.data || [];
+  verifData    = limpia(vR.data || []);
+  verifPeritosData = limpia(pR.data || []);
 
   // KPIs
   var counts = {pendiente_pago:0, pagado:0, en_revision:0, aprobado:0, rechazado:0};

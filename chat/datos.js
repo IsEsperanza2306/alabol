@@ -11,7 +11,7 @@ window.API = (() => {
         try { await sb.rpc('mv_reclamar_invitacion'); } catch (e) {}
         const a = await sb.from('mv_asesores').select('nombre').eq('user_id', data.session.user.id).eq('activo', true).limit(1);
         const adm = await sb.rpc('mv_soy_admin');
-        API.yo = a.data?.[0] || (adm.data ? { nombre: 'Administrador' } : null);
+        API.yo = a.data?.[0] || (adm.data ? { nombre: 'Administrador', admin: true } : null);
       }
       return true;
     },

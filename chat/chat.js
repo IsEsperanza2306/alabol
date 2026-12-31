@@ -71,7 +71,7 @@ async function chat(id) {
     const nuevo = d.puede_responder ? 'si' : 'no'; if (nuevo === modo) return; modo = nuevo;
     if (d.puede_responder) {
       const cli = primero(l.nombre), yo = primero(API.yo.nombre);
-      const R = [['Saludar', `Hola${cli ? ' ' + cli : ''}, soy ${yo}. Ya vi tu solicitud${l.modelo ? ' del ' + l.modelo : ''} y te ayudo con lo que necesites.`],
+      const R = [['Saludar', `Hola${cli ? ' ' + cli : ''}, ${API.yo.admin ? 'te escribimos de Alabol' : 'soy ' + yo}. Ya vi tu solicitud${l.modelo ? ' del ' + l.modelo : ''} y te ayudo con lo que necesites.`],
         ['Agendar prueba', '¿Qué día y a qué hora te queda bien venir a manejarlo?'],
         ['Contado o crédito', '¿Lo piensas de contado o a crédito? Si es a crédito, ¿con cuánto de enganche cuentas?'],
         ['Auto a cuenta', '¿Tienes un auto para dejar a cuenta? Mándame marca, modelo, año, kilómetros y unas fotos.'],

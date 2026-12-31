@@ -16,6 +16,11 @@ create table if not exists public.mv_wa_conexiones (
   token_secreto uuid,
   token_expira_at timestamptz,
   conectado_por uuid,
+  conectada_at timestamptz not null default now(),
+  receptor_desde timestamptz,
+  historial text not null default 'no_pedido'
+    check (historial in ('no_pedido', 'pedido', 'recibiendo', 'completo', 'rechazado', 'revocado')),
+  historial_progreso int not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -37,10 +42,10 @@ $$;
 create or replace function public.mv_wa_estado() returns jsonb
 language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('agencia', g.agencia, 'numeros',
-    (select coalesce(jsonb_agg(jsonb_build_object('telefono', c.telefono, 'nombre', c.nombre_verificado,
+    (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'telefono', c.telefono, 'nombre', c.nombre_verificado,
         'coexistencia', c.coexistencia,
         'estado', case when c.estado = 'conectada' and c.token_expira_at < now() then 'vencida' else c.estado end,
-        'vence', c.token_expira_at, 'desde', c.created_at) order by c.created_at), '[]'::jsonb)
+        'vence', c.token_expira_at, 'recibiendo', c.receptor_desde is not null, 'historial', c.historial, 'progreso', c.historial_progreso, 'desde', c.created_at) order by c.created_at), '[]'::jsonb)
      from mv_wa_conexiones c where c.agencia = g.agencia))), '[]'::jsonb)
   from mv_wa_mis_agencias() as g(agencia);
 $$;
@@ -73,7 +78,7 @@ begin
   on conflict (phone_number_id) do update set waba_id = excluded.waba_id, business_id = excluded.business_id,
       telefono = excluded.telefono, nombre_verificado = excluded.nombre_verificado, coexistencia = excluded.coexistencia,
       estado = excluded.estado, token_secreto = excluded.token_secreto, token_expira_at = excluded.token_expira_at,
-      conectado_por = excluded.conectado_por, updated_at = now()
+      conectado_por = excluded.conectado_por, conectada_at = now(), updated_at = now()
   returning c.id into v_id;
   return v_id;
 end $$;

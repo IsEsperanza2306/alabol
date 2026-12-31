@@ -1,6 +1,7 @@
 // node --experimental-strip-types --test supabase/pruebas/mv_wa_meta.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { conectarConMeta, ErrorConexion } from '../functions/mv-wa-conectar/meta.ts';
+import { activarReceptor, conectarConMeta, ErrorConexion } from '../functions/mv-wa-conectar/meta.ts';
+import { leer } from '../functions/mv-webhook-agencias/leer.ts';
 const A = { appId: '1633798228550303', appSecret: 's3creto', wabaPropia: '2086537705340299' };
 const W = '111111111', P = '222222222';
 const base = () => ({
@@ -25,3 +26,28 @@ test('cuenta que no compartieron', () => falla(base(), { code: 'C', waba: '33333
 test('cuenta central de Alabol', () => { const r = base(); r.revision.data.granular_scopes[0].target_ids = [A.wabaPropia]; return falla(r, { code: 'C' }, /cuenta de Alabol/); });
 test('número de otra cuenta', () => falla(base(), { code: 'C', waba: W, phone: '444444444' }, /qué número/));
 test('identificador malicioso no llega a la dirección', async () => { const { urls } = await correr(base(), { code: 'C', waba: '../me', phone: P }); assert.ok(!urls.some((u) => u.includes('../'))); });
+
+const act = async (resp, c = {}, a = {}) => { const ll = [];
+  const f = async (u, o) => { ll.push([String(u), JSON.parse(o.body)]); const r = resp[ll.length - 1]; if (r === 'red') throw new Error('x'); return new Response(JSON.stringify(r === 200 ? { success: true } : { error: { code: 1 } }), { status: r }); };
+  return { r: await activarReceptor({ waba: W, phone: P, token: 'TOK', pedir_historial: true, ...c }, { appSecret: 's', url: 'https://x/functions/v1/mv-webhook-agencias', verifica: 'v', wabaPropia: A.wabaPropia, f, ...a }), ll }; };
+test('activa con dirección propia y luego pide el historial', async () => { const { r, ll } = await act([200, 200]);
+  assert.deepEqual(r, { suscrito: true, historial: 'pedido' }); assert.match(ll[0][0], /111111111\/subscribed_apps/); assert.match(ll[0][1].override_callback_uri, /mv-webhook-agencias$/); assert.deepEqual(ll[1][1], { messaging_product: 'whatsapp', sync_type: 'history' }); });
+test('sin permiso no pide historial', async () => { const { r, ll } = await act([200], { pedir_historial: false }); assert.equal(ll.length, 1); assert.equal(r.historial, 'no'); });
+test('nunca suscribe la cuenta central ni usa el receptor central', async () => {
+  assert.equal((await act([], { waba: A.wabaPropia })).ll.length, 0); assert.equal((await act([], {}, { url: 'https://x/functions/v1/mv-webhook-meta' })).ll.length, 0); });
+test('si falla la suscripción no pide historial', async () => { const { r, ll } = await act([400]); assert.equal(r.suscrito, false); assert.equal(ll.length, 1); });
+test('historial rechazado se puede repetir; sin respuesta se da por pedido', async () => { assert.equal((await act([200, 400])).r.historial, 'fallo'); assert.equal((await act([200, 'red'])).r.historial, 'pedido'); });
+
+const meta = { display_phone_number: '5215511112222', phone_number_id: P };
+const aviso = (field, value) => ({ object: 'whatsapp_business_account', entry: [{ id: W, changes: [{ field, value: { metadata: meta, ...value } }] }] });
+const M = (from, id, x = {}) => ({ from, id, timestamp: '1798700000', type: 'text', text: { body: 'SECRETO' }, ...x });
+test('mensaje del cliente y respuesta desde la app', () => {
+  const a = leer(aviso('messages', { contacts: [{ profile: { name: 'SECRETO' } }], messages: [M('5215599998888', 'a'), M('5215599998888', 'b', { type: 'reaction' }), M('5215599998888', 'g', { group_id: 'x' })] }));
+  assert.deepEqual(a, [{ waba: W, phone: P, historial: false, mensajes: [{ id: 'a', telefono: '525599998888', direccion: 'entrante', tipo: 'text', ts: 1798700000 }] }]);
+  const e = leer(aviso('smb_message_echoes', { message_echoes: [M('5215511112222', 'c', { to: '5215599998888' })] }));
+  assert.equal(e[0].mensajes[0].direccion, 'saliente'); assert.equal(e[0].mensajes[0].telefono, '525599998888'); });
+test('historial: sentido, avance y sin contenido', () => {
+  const h = leer(aviso('history', { history: [{ metadata: { phase: 1, chunk_order: 2, progress: 55 }, threads: [{ id: '5215599998888', messages: [M('5215599998888', 'a'), M('525511112222', 'b')] }] }] }));
+  assert.deepEqual(h[0].mensajes.map((m) => m.direccion), ['entrante', 'saliente']); assert.equal(h[0].progreso, 55); assert.ok(!JSON.stringify(h).includes('SECRETO')); });
+test('historial no compartido', () => { const h = leer(aviso('history', { history: [{ errors: [{ code: 2593109 }] }] })); assert.equal(h[0].rechazado, true); });
+test('avisos raros no rompen', () => { for (const x of [null, {}, { object: 'page' }, aviso('messages', { messages: 'x' }), aviso('history', { history: [null, { threads: [{}] }] }), aviso('messages', { messages: [M('', 'z'), M('52', 'z', { timestamp: 'x' })] })]) assert.doesNotThrow(() => leer(x)); });

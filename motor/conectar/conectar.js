@@ -3,11 +3,12 @@
 const sb = supabase.createClient('https://rgnunjngtsgqgvplawfr.supabase.co', 'sb_publishable_G6asVlNL8PHZamCS6r1_lQ_VeV-wsL3');
 const $ = (id) => document.getElementById(id);
 const ESTADO = { conectada: 'Conectado', falta_registro: 'Falta un paso: avísale a Alabol', vencida: 'Venció: vuelve a conectarlo', desconectada: 'Desconectado' };
+const HISTORIAL = { pedido: 'Esperando el historial. Deja abierta la app en el teléfono.', recibiendo: 'Recibiendo el historial', completo: 'Historial recibido', rechazado: 'El historial no se compartió en Meta' };
 let ajustes = null, sesion = null, sdk = false, ocupado = false;
 
 function aviso(html) { $('cargando').hidden = true; $('aviso').innerHTML = html; $('aviso').hidden = false; }
 function msg(t, c = '') { $('msg').textContent = t; $('msg').className = c; $('msg').hidden = !t; }
-function boton() { $('btn').disabled = ocupado || !sdk || !$('acepto').checked; $('btn').textContent = ocupado ? 'Conectando…' : 'Conectar WhatsApp'; }
+function boton() { $('btn').disabled = ocupado || !sdk || !$('acepto').checked || $('nombre').value.trim().length < 3 || $('cargo').value.trim().length < 3; $('btn').textContent = ocupado ? 'Conectando…' : 'Conectar WhatsApp'; }
 
 async function funcion(body) {
   const { data, error } = await sb.functions.invoke('mv-wa-conectar', { body });
@@ -27,10 +28,70 @@ async function pintar() {
     d.className = 'num'; e.className = 'e-' + n.estado;
     i.textContent = [n.telefono, n.nombre, data.length > 1 ? a.agencia : ''].filter(Boolean).join(' · ');
     e.textContent = ESTADO[n.estado] || n.estado;
-    d.append(i, e); return d;
+    d.append(i, e);
+    const h = HISTORIAL[n.historial];
+    if (n.estado === 'conectada' && (h || !n.recibiendo)) {
+      const p = document.createElement('small'); p.className = 'mut'; p.style.flexBasis = '100%';
+      p.textContent = n.recibiendo ? h + (n.historial === 'recibiendo' ? ` (${n.progreso}%)` : '') : 'La medición no está activa.'; d.append(p);
+      if (!n.recibiendo && ajustes.listo) d.append(chico('Reintentar', () => activar(n.id, a.agencia)));
+      if (['pedido', 'recibiendo', 'completo'].includes(n.historial)) d.append(chico('Borrar historial', () => borrarHistorial(a.agencia)));
+    }
+    return d;
   }));
   $('lista').replaceChildren(...filas); $('numeros').hidden = !filas.length;
+  const con = data.filter((a) => a.numeros.some((n) => n.recibiendo));
+  const partes = await Promise.all(con.flatMap((a) => [[a, false], ...(a.numeros.some((n) => ['recibiendo', 'completo'].includes(n.historial)) ? [[a, true]] : [])])
+    .map(async ([a, hist]) => medida(a.agencia, hist, await sb.rpc('mv_wa_resumen', { p_agencia: a.agencia, p_historial: hist, p_dias: 30 }), data.length > 1)));
+  $('medidas').replaceChildren(...partes); $('atencion').hidden = !partes.length;
   return data;
+}
+
+function nodo(tag, texto, clase) { const e = document.createElement(tag); e.textContent = texto; if (clase) e.className = clase; return e; }
+function chico(texto, hacer) {
+  const b = nodo('button', texto, 'chico'); b.type = 'button';
+  b.onclick = async () => { b.disabled = true; try { await hacer(); } catch (e) { b.disabled = false; msg(e.message || 'No se pudo completar. Inténtalo de nuevo.', 'bad'); } };
+  return b;
+}
+function tiempo(min) { return min == null ? 'Sin datos' : min < 60 ? Math.round(min) + ' min' : min < 1440 ? (min / 60).toFixed(1) + ' h' : (min / 1440).toFixed(1) + ' días'; }
+
+function medida(agencia, hist, { data, error }, varias) {
+  const s = document.createElement('div');
+  s.append(nodo('h3', (hist ? 'Historial de 180 días' : 'Últimos 30 días') + (varias ? ' · ' + agencia : '')));
+  if (error) { s.append(nodo('p', 'No se pudo cargar esta medición. Recarga la página.', 'mut')); return s; }
+  if (!data.conversaciones) { s.append(nodo('p', 'Todavía no hay conversaciones.', 'mut')); return s; }
+  const c = document.createElement('div'); c.className = 'cifras';
+  [[data.conversaciones, 'clientes escribieron'], [data.sin_contestar, 'nunca recibieron respuesta'], [tiempo(data.mediana_min), 'tarda la respuesta típica'], [(data.en_10_min ?? 0) + '%', 'respondido en 10 min o menos']]
+    .forEach(([v, t]) => { const d = document.createElement('div'); d.append(nodo('b', String(v)), nodo('span', t)); c.append(d); });
+  s.append(c);
+  if (data.pendientes.length) {
+    const d = document.createElement('details'); d.append(nodo('summary', `${data.en_espera} con el último mensaje del cliente`));
+    data.pendientes.forEach((p) => {
+      const f = nodo('div', '', 'num');
+      f.append(nodo('span', '+' + p.telefono + (p.nunca ? ' · sin respuesta' : '')), nodo('span', new Date(p.desde).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }), 'mut'),
+        chico('No es cliente', async () => { const r = await sb.rpc('mv_wa_excluir', { p_agencia: agencia, p_telefono: p.telefono }); if (r.error) throw new Error('No se pudo excluir. Inténtalo de nuevo.'); await pintar(); }));
+      d.append(f);
+    });
+    s.append(d);
+  }
+  return s;
+}
+
+async function activar(id, agencia) {
+  const r = await funcion({ accion: 'activar', agencia, conexion: id });
+  await pintar();
+  if (r.historial === 'fallo') {
+    msg('La medición ya está activa, pero Meta no entregó el historial. Solo se puede pedir durante las primeras 24 horas. ', 'bad');
+    $('msg').append(chico('Reintentar', () => activar(id, agencia)));
+  }
+}
+let confirmar = 0;
+async function borrarHistorial(agencia) {
+  /* Dos toques en vez de un cuadro del navegador. */
+  if (Date.now() - confirmar > 8000) { confirmar = Date.now(); msg('Se borrará el historial y no se podrá volver a pedir. Presiona otra vez para confirmar.', 'bad'); await pintar(); return; }
+  confirmar = 0;
+  const { error } = await sb.rpc('mv_wa_revocar_historial', { p_agencia: agencia });
+  if (error) throw new Error('No se pudo borrar el historial. Inténtalo de nuevo.');
+  msg('Historial borrado.', 'ok'); await pintar();
 }
 
 /* Meta manda los identificadores por postMessage. El servidor los comprueba antes de guardarlos. */
@@ -49,10 +110,10 @@ async function terminar(code, agencia) {
     /* El código dura 30 segundos: se espera poco a los identificadores y, si no llegan, el servidor los deduce. */
     for (let i = 0; i < 20 && !sesion; i++) await new Promise((r) => setTimeout(r, 100));
     const { error, ...ids } = sesion || {};
-    const r = await funcion({ accion: 'conectar', agencia, code, ...ids });
+    const r = await funcion({ accion: 'conectar', agencia, code, ...ids, acepto: $('acepto').checked, historial: $('historial').checked, nombre: $('nombre').value.trim(), cargo: $('cargo').value.trim() });
     msg(r.estado === 'conectada' ? `Listo. ${r.telefono || 'El número'} quedó conectado a ${agencia}.` : `${r.telefono || 'El número'} quedó guardado, pero falta un paso. Avísale a Alabol para terminarlo.`, r.estado === 'conectada' ? 'ok' : '');
-    await pintar().catch(() => {});
-  } catch (e) { msg(e.message, 'bad'); }
+    if (r.estado === 'conectada') await activar(r.id, agencia); else await pintar();
+  } catch (e) { msg(e.message, 'bad'); await pintar().catch(() => {}); }
   ocupado = false; boton();
 }
 
@@ -82,7 +143,7 @@ function cargarMeta() {
     if (!ags.length) return aviso('Solo la gerencia de la agencia puede conectar su WhatsApp. Pídele que entre a esta página.');
     if (!ajustes.listo) return aviso('La conexión todavía no está activada. Alabol te avisa cuando puedas conectar tu número.');
     $('cargando').hidden = true; $('listo').hidden = false;
-    $('acepto').onchange = boton; $('btn').onclick = conectar;
+    $('acepto').onchange = $('nombre').oninput = $('cargo').oninput = boton; $('btn').onclick = conectar;
     cargarMeta();
   } catch (e) { aviso('No se pudo cargar la página. Revisa tu internet y recarga.'); }
 })();

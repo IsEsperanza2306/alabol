@@ -79,3 +79,29 @@ export async function conectarConMeta(d: Datos, a: Ajustes): Promise<Conexion> {
     coexistencia: n.is_on_biz_app === true, token, expira: exp > 0 ? new Date(exp * 1000).toISOString() : null,
   };
 }
+
+// Dirige los avisos de ESTA cuenta al receptor de agencias (nunca al del número central) y pide el historial si hay permiso.
+// Devuelve qué falló para poder deshacerlo. Sin respuesta de Meta, el historial se da por pedido: solo se permite una vez.
+export async function activarReceptor(
+  c: { waba: string; phone: string; token: string; pedir_historial: boolean },
+  a: { appSecret: string; url: string; verifica: string; wabaPropia: string; f?: typeof fetch },
+): Promise<{ suscrito: boolean; historial: "no" | "pedido" | "fallo" }> {
+  if (c.waba === a.wabaPropia || !a.url.endsWith("/mv-webhook-agencias") || !a.verifica) return { suscrito: false, historial: "no" };
+  const f = a.f ?? fetch, firma = await prueba(c.token, a.appSecret);
+  const enviar = async (paso: string, ruta: string, body: unknown): Promise<boolean | null> => {
+    try {
+      const r = await f(`${GRAPH}/${ruta}?appsecret_proof=${firma}`, {
+        method: "POST", headers: { Authorization: `Bearer ${c.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && !j.error) return true;
+      console.error("meta", paso, r.status, j.error?.code ?? "", j.error?.fbtrace_id ?? "");
+      return r.status >= 500 ? null : false;
+    } catch { return null; }
+  };
+  if (!(await enviar("suscribir", `${c.waba}/subscribed_apps`, { override_callback_uri: a.url, verify_token: a.verifica }))) return { suscrito: false, historial: "no" };
+  if (!c.pedir_historial) return { suscrito: true, historial: "no" };
+  const h = await enviar("historial", `${c.phone}/smb_app_data`, { messaging_product: "whatsapp", sync_type: "history" });
+  return { suscrito: true, historial: h === false ? "fallo" : "pedido" };
+}

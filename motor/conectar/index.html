@@ -19,8 +19,12 @@ p{margin:0 0 14px}.mut{color:var(--mut)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
 ul{margin:0;padding-left:20px}li{margin-bottom:8px}
 label{display:block;font-weight:500;margin-bottom:14px}
-select{display:block;width:100%;margin-top:6px;padding:12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+select,input[type=text]{display:block;width:100%;margin-top:6px;padding:12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
 .acepto{display:flex;gap:10px;align-items:flex-start;font-weight:400}.acepto input{width:22px;height:22px;flex:none;accent-color:var(--gold)}
+details{margin-bottom:16px}summary{cursor:pointer;color:var(--gold);font-weight:500;padding:6px 0}details ul{margin-top:8px;font-size:14px;color:var(--mut)}
+button.chico{width:auto;min-height:44px;padding:8px 14px;font-size:14px;background:none;color:var(--gold);border:1px solid var(--line)}
+.cifras{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}.cifras b{display:block;font-size:24px}.cifras span{font-size:13px;color:var(--mut)}
+h3{font-size:15px;margin:18px 0 10px}
 button{width:100%;min-height:50px;padding:12px 18px;font:600 16px "Poppins",system-ui,sans-serif;color:var(--on);background:var(--gold);border:0;border-radius:12px;cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -51,14 +55,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
     </section>
     <section class="card">
       <label>Agencia<select id="ag"></select></label>
-      <label class="acepto"><input type="checkbox" id="acepto"><span>Es un número de trabajo, quien lo usa lo sabe y acepta, y leí el <a href="../../aviso-privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a>.</span></label>
+      <label>Tu nombre completo<input type="text" id="nombre" autocomplete="name" maxlength="120"></label>
+      <label>Tu cargo<input type="text" id="cargo" autocomplete="organization-title" maxlength="80"></label>
+      <details>
+        <summary>Qué hace Alabol con estos mensajes</summary>
+        <ul>
+          <li>Tu agencia es la responsable de los datos de sus clientes. Alabol los trata por encargo de tu agencia y solo para medir y dar seguimiento a la atención.</li>
+          <li>Guardamos el teléfono, la fecha, la hora, quién escribió y el tipo de mensaje. <b>No guardamos el texto, las fotos ni los audios.</b></li>
+          <li>Solo lo ven la gerencia de tu agencia y el equipo autorizado de Alabol. No se comparte con otras agencias.</li>
+          <li>El historial se borra a los 90 días y los mensajes nuevos a los 12 meses. Puedes excluir a una persona o retirar el permiso del historial cuando quieras.</li>
+          <li>El aviso de privacidad de tu agencia debe mencionar este uso.</li>
+        </ul>
+      </details>
+      <label class="acepto"><input type="checkbox" id="acepto"><span>Tengo autoridad para conectar este número de trabajo, quien lo usa lo sabe y acepta, y el aviso de privacidad de la agencia cubre este uso. Leí el <a href="../../aviso-privacidad.html" target="_blank" rel="noopener">aviso de Alabol</a>.</span></label>
+      <label class="acepto"><input type="checkbox" id="historial"><span><b>Opcional:</b> autorizo analizar las conversaciones de los últimos 180 días para saber cuántos clientes quedaron sin respuesta. Meta también te preguntará si quieres compartirlas.</span></label>
       <button id="btn" type="button" disabled>Conectar WhatsApp</button>
       <div id="msg" role="status" hidden></div>
     </section>
   </div>
   <section class="card" id="numeros" hidden><h2>Números conectados</h2><div id="lista"></div></section>
+  <section class="card" id="atencion" hidden><h2>Cómo va la atención</h2><div id="medidas"></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="conectar.js?v=1"></script>
+<script src="conectar.js?v=2"></script>
 </body>
 </html>

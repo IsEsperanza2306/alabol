@@ -105,3 +105,19 @@ export async function activarReceptor(
   const h = await enviar("historial", `${c.phone}/smb_app_data`, { messaging_product: "whatsapp", sync_type: "history" });
   return { suscrito: true, historial: h === false ? "fallo" : "pedido" };
 }
+
+// ¿El número sigue conectado? true o false solo si Meta lo dice con claridad; null si falló la consulta (no se cambia nada).
+export async function sigueConectado(phone: string, token: string, a: { appSecret: string; f?: typeof fetch }): Promise<boolean | null> {
+  try {
+    const q = new URLSearchParams({ fields: "is_on_biz_app,platform_type", appsecret_proof: await prueba(token, a.appSecret) });
+    const r = await (a.f ?? fetch)(`${GRAPH}/${phone}?${q}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+    const j = await r.json();
+    if (j.error) {
+      const c = Number(j.error.code), sinAcceso = c === 190 || c === 10 || c === 200 || (c === 100 && Number(j.error.error_subcode) === 33);
+      console.error("meta", "sigue", r.status, c, j.error.error_subcode ?? "", j.error.fbtrace_id ?? "");
+      return sinAcceso ? false : null;
+    }
+    if (!r.ok || typeof j.is_on_biz_app !== "boolean" || !j.platform_type) return null;
+    return j.is_on_biz_app && j.platform_type === "CLOUD_API";
+  } catch { return null; }
+}

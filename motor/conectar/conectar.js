@@ -2,7 +2,7 @@
    El navegador solo pasa el código de un uso; el canje y el token se quedan en la función mv-wa-conectar. */
 const sb = supabase.createClient('https://rgnunjngtsgqgvplawfr.supabase.co', 'sb_publishable_G6asVlNL8PHZamCS6r1_lQ_VeV-wsL3');
 const $ = (id) => document.getElementById(id);
-const ESTADO = { conectada: 'Conectado', falta_registro: 'Falta un paso: avísale a Alabol', vencida: 'Venció: vuelve a conectarlo', desconectada: 'Desconectado' };
+const ESTADO = { conectada: 'Conectado', falta_registro: 'Falta un paso: avísale a Alabol', vencida: 'Venció: vuelve a conectarlo', desconectada: 'Desconectado: vuelve a conectarlo' };
 const HISTORIAL = { pedido: 'Esperando el historial. Deja abierta la app en el teléfono.', recibiendo: 'Recibiendo el historial', completo: 'Historial recibido', rechazado: 'El historial no se compartió en Meta' };
 let ajustes = null, sesion = null, sdk = false, ocupado = false;
 
@@ -145,5 +145,7 @@ function cargarMeta() {
     $('cargando').hidden = true; $('listo').hidden = false;
     $('acepto').onchange = $('nombre').oninput = $('cargo').oninput = boton; $('btn').onclick = conectar;
     cargarMeta();
+    /* Meta no nos avisa aquí cuando una agencia se desconecta desde su teléfono: se le pregunta al abrir la página. */
+    if (ags.some((a) => a.numeros.length)) funcion({ accion: 'revisar' }).then((r) => r.revisadas && !ocupado && pintar()).catch(() => {});
   } catch (e) { aviso('No se pudo cargar la página. Revisa tu internet y recarga.'); }
 })();

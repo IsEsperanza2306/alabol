@@ -1,6 +1,6 @@
 // node --experimental-strip-types --test supabase/pruebas/mv_wa_meta.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { activarReceptor, conectarConMeta, ErrorConexion } from '../functions/mv-wa-conectar/meta.ts';
+import { activarReceptor, conectarConMeta, ErrorConexion, sigueConectado } from '../functions/mv-wa-conectar/meta.ts';
 import { leer } from '../functions/mv-webhook-agencias/leer.ts';
 const A = { appId: '1633798228550303', appSecret: 's3creto', wabaPropia: '2086537705340299' };
 const W = '111111111', P = '222222222';
@@ -51,3 +51,11 @@ test('historial: sentido, avance y sin contenido', () => {
   assert.deepEqual(h[0].mensajes.map((m) => m.direccion), ['entrante', 'saliente']); assert.equal(h[0].progreso, 55); assert.ok(!JSON.stringify(h).includes('SECRETO')); });
 test('historial no compartido', () => { const h = leer(aviso('history', { history: [{ errors: [{ code: 2593109 }] }] })); assert.equal(h[0].rechazado, true); });
 test('avisos raros no rompen', () => { for (const x of [null, {}, { object: 'page' }, aviso('messages', { messages: 'x' }), aviso('history', { history: [null, { threads: [{}] }] }), aviso('messages', { messages: [M('', 'z'), M('52', 'z', { timestamp: 'x' })] })]) assert.doesNotThrow(() => leer(x)); });
+
+test('sigue conectado: solo cambia con una respuesta clara', async () => {
+  const ver = (j, st = 200) => sigueConectado(P, 'TOK', { appSecret: 's', f: async () => { if (j === 'red') throw new Error('x'); return new Response(typeof j === 'string' ? j : JSON.stringify(j), { status: st }); } });
+  assert.equal(await ver({ is_on_biz_app: true, platform_type: 'CLOUD_API' }), true);
+  assert.equal(await ver({ is_on_biz_app: true, platform_type: 'NOT_APPLICABLE' }), false); assert.equal(await ver({ is_on_biz_app: false, platform_type: 'CLOUD_API' }), false);
+  for (const e of [{ code: 190 }, { code: 100, error_subcode: 33 }, { code: 200 }]) assert.equal(await ver({ error: e }, 400), false);
+  for (const e of [{ code: 2 }, { code: 4 }, { code: 100 }]) assert.equal(await ver({ error: e }, 400), null);
+  assert.equal(await ver('red'), null); assert.equal(await ver('<html>', 502), null); assert.equal(await ver({ id: P }), null); });

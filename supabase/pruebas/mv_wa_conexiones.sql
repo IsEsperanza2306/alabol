@@ -85,4 +85,23 @@ end $$;
 reset role;
 do $$ begin assert not exists (select 1 from mv_wa_agencia_mensajes where historial); assert mv_wa_limpiar() = 0;
   update mv_wa_agencia_mensajes set enviado_at = now() - interval '13 months' where message_id = 'm1'; assert mv_wa_limpiar() = 1; end $$;
+-- Desconexión desde el teléfono
+update mv_wa_conexiones set revisada_at = now() - interval '1 hour' where phone_number_id = '72222';
+set role service_role;
+do $$ declare r record; begin
+  select * into r from mv_wa_por_revisar(array['B']); assert r.phone = '72222' and r.token = 'tokB';
+  assert not exists (select 1 from mv_wa_por_revisar(array['B'])), 'cada 10 minutos';
+  perform mv_wa_revisada(r.id, r.conectada_at - interval '1 second', false);
+end $$;
+reset role;
+do $$ declare c mv_wa_conexiones; begin
+  select * into c from mv_wa_conexiones where phone_number_id = '72222'; assert c.estado = 'conectada', 'se reconectó mientras tanto';
+  perform mv_wa_revisada(c.id, c.conectada_at, false); assert (select estado from mv_wa_conexiones where id = c.id) = 'desconectada';
+  assert mv_wa_estado()::text ~ 'desconectada'; assert mv_wa_activar(c.id, 'B') is null;
+  update mv_wa_conexiones set revisada_at = null where id = c.id; assert exists (select 1 from mv_wa_por_revisar(array['B'])), 'puede volver';
+  perform mv_wa_revisada(c.id, c.conectada_at, true); assert (select estado from mv_wa_conexiones where id = c.id) = 'conectada';
+  assert not exists (select 1 from mv_wa_por_revisar(array[]::text[]));
+end $$;
+set role authenticated;
+do $$ begin perform mv_wa_por_revisar(array['B']); raise exception 'FALLO'; exception when insufficient_privilege then null; end $$;
 \echo TODO BIEN

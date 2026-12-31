@@ -2,7 +2,7 @@
 // Después dirige sus avisos a mv-webhook-agencias. NO registra números y NO envía mensajes. verify_jwt = true.
 // Nunca suscribir sin esa dirección: mv-webhook-meta no distingue números y mezclaría a los clientes de la agencia con los de Alabol.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { activarReceptor, conectarConMeta, ErrorConexion } from "./meta.ts";
+import { activarReceptor, conectarConMeta, ErrorConexion, sigueConectado } from "./meta.ts";
 
 const ORIGEN = "https://alabolcar.com.mx";
 const APP_ID = "1633798228550303";
@@ -35,13 +35,24 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { return json({ error: "Solicitud inválida" }, 400); }
 
   if (b?.accion === "ajustes") return json({ app_id: APP_ID, config_id: configId, listo: Boolean(secreto && configId && verifica) });
-  if (b?.accion !== "conectar" && b?.accion !== "activar") return json({ error: "Solicitud inválida" }, 400);
+  if (!["conectar", "activar", "revisar"].includes(b?.accion)) return json({ error: "Solicitud inválida" }, 400);
   if (!secreto || !configId || !verifica) return json({ error: "La conexión todavía no está activada." }, 503);
 
+  const sb = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const agencia = String(b.agencia ?? "");
   const { data: mias, error: eMias } = await uc.rpc("mv_wa_mis_agencias");
+
+  if (b.accion === "revisar") {
+    if (eMias) return json({ error: "No se pudo revisar la conexión." }, 500);
+    const { data: cs, error } = await sb.rpc("mv_wa_por_revisar", { p_agencias: mias ?? [] });
+    if (error) { console.error("revisar", error.code); return json({ error: "No se pudo revisar la conexión." }, 500); }
+    await Promise.all((cs ?? []).map(async (c: any) => {
+      const activa = await sigueConectado(c.phone, c.token, { appSecret: secreto });
+      if (activa !== null) await sb.rpc("mv_wa_revisada", { p_conexion: c.id, p_conectada_at: c.conectada_at, p_activa: activa });
+    }));
+    return json({ revisadas: (cs ?? []).length });
+  }
   if (eMias || !(mias ?? []).includes(agencia)) return json({ error: "Solo la gerencia de la agencia puede conectar su WhatsApp." }, 403);
-  const sb = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
   if (b.accion === "activar") {
     const conexion = String(b.conexion ?? "");

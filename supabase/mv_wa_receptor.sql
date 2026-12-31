@@ -69,7 +69,7 @@ create or replace function public.mv_wa_recibir(p_waba text, p_phone text, p_men
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare c mv_wa_conexiones; n int;
 begin
-  select * into c from mv_wa_conexiones where phone_number_id = p_phone and waba_id = p_waba and receptor_desde is not null and estado = 'conectada';
+  select * into c from mv_wa_conexiones where phone_number_id = p_phone and waba_id = p_waba and receptor_desde is not null;
   if c.id is null or (p_historial and c.historial not in ('pedido', 'recibiendo', 'completo')) then return 0; end if;
   insert into mv_wa_agencia_mensajes as g (conexion_id, message_id, telefono, direccion, tipo, enviado_at, historial)
   select distinct on (x.id) c.id, x.id, mv_wa_tel(x.telefono), x.direccion, left(x.tipo, 40), to_timestamp(x.ts), p_historial
@@ -87,6 +87,25 @@ language sql security definer set search_path = public, pg_temp as $$
     historial = case when p_rechazado then 'rechazado' when greatest(historial_progreso, p_progreso) >= 100 then 'completo' else 'recibiendo' end,
     historial_progreso = greatest(historial_progreso, least(coalesce(p_progreso, 0), 100)), updated_at = now()
   where phone_number_id = p_phone and waba_id = p_waba and historial in ('pedido', 'recibiendo');
+$$;
+
+-- Meta avisa de las desconexiones solo al receptor central, que no se toca; por eso se le pregunta a Meta.
+-- Aparta las conexiones que toca revisar (máximo una vez cada 10 minutos). Las desconectadas también: pueden volver solas.
+create or replace function public.mv_wa_por_revisar(p_agencias text[]) returns table (id uuid, phone text, token text, conectada_at timestamptz)
+language sql security definer set search_path = public, pg_temp as $$
+  with t as (
+    update mv_wa_conexiones c set revisada_at = now()
+    where c.agencia = any (p_agencias) and c.coexistencia and c.estado in ('conectada', 'desconectada')
+      and (c.token_expira_at is null or c.token_expira_at > now()) and (c.revisada_at is null or c.revisada_at < now() - interval '10 minutes')
+    returning c.id, c.phone_number_id, c.token_secreto, c.conectada_at)
+  select t.id, t.phone_number_id, s.decrypted_secret, t.conectada_at from t join vault.decrypted_secrets s on s.id = t.token_secreto;
+$$;
+
+-- Guarda lo que contestó Meta, salvo que la agencia se haya vuelto a conectar mientras tanto.
+create or replace function public.mv_wa_revisada(p_conexion uuid, p_conectada_at timestamptz, p_activa boolean) returns void
+language sql security definer set search_path = public, pg_temp as $$
+  update mv_wa_conexiones set estado = case when p_activa then 'conectada' else 'desconectada' end, updated_at = now()
+  where id = p_conexion and conectada_at = p_conectada_at and estado = case when p_activa then 'desconectada' else 'conectada' end;
 $$;
 
 -- Conservación: historial 90 días, mensajes nuevos 12 meses, números desconectados 30 días.
@@ -157,9 +176,11 @@ end $$;
 
 revoke all on function public.mv_wa_tel(text), public.mv_wa_autorizar(text, boolean, text, text, text, uuid), public.mv_wa_activar(uuid, text),
   public.mv_wa_activar_fallo(uuid, boolean, boolean), public.mv_wa_recibir(text, text, jsonb, boolean),
+  public.mv_wa_por_revisar(text[]), public.mv_wa_revisada(uuid, timestamptz, boolean),
   public.mv_wa_historial_avance(text, text, int, boolean), public.mv_wa_limpiar() from public, anon, authenticated;
 grant execute on function public.mv_wa_autorizar(text, boolean, text, text, text, uuid), public.mv_wa_activar(uuid, text),
   public.mv_wa_activar_fallo(uuid, boolean, boolean), public.mv_wa_recibir(text, text, jsonb, boolean),
+  public.mv_wa_por_revisar(text[]), public.mv_wa_revisada(uuid, timestamptz, boolean),
   public.mv_wa_historial_avance(text, text, int, boolean), public.mv_wa_limpiar() to service_role;
 revoke all on function public.mv_wa_resumen(text, boolean, int), public.mv_wa_excluir(text, text), public.mv_wa_revocar_historial(text) from public, anon;
 grant execute on function public.mv_wa_resumen(text, boolean, int), public.mv_wa_excluir(text, text), public.mv_wa_revocar_historial(text) to authenticated;

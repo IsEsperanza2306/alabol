@@ -23,8 +23,7 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get("SUPABASE_URL")!;
   const secreto = Deno.env.get("WA_ALABOL_APP_SECRET") ?? "";
-  const verifica = Deno.env.get("WA_AGENCIAS_VERIFY_TOKEN") ?? "";
-  const configId = Deno.env.get("WA_ALABOL_CONFIG_ID") ?? "";
+  const sb = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const uc = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } }, auth: { persistSession: false },
   });
@@ -34,11 +33,13 @@ Deno.serve(async (req) => {
   let b: any;
   try { b = await req.json(); } catch { return json({ error: "Solicitud inválida" }, 400); }
 
-  if (b?.accion === "ajustes") return json({ app_id: APP_ID, config_id: configId, listo: Boolean(secreto && configId && verifica) });
+  // El identificador de la configuración de Meta no es secreto: vive en mv_config. Sin él, la conexión está apagada.
+  const { data: cfg } = await sb.from("mv_config").select("valor").eq("clave", "wa_config_id").maybeSingle();
+  const configId = /^[0-9]{5,30}$/.test(String(cfg?.valor ?? "")) ? String(cfg!.valor) : "";
+  if (b?.accion === "ajustes") return json({ app_id: APP_ID, config_id: configId, listo: Boolean(secreto && configId) });
   if (!["conectar", "activar", "revisar"].includes(b?.accion)) return json({ error: "Solicitud inválida" }, 400);
-  if (!secreto || !configId || !verifica) return json({ error: "La conexión todavía no está activada." }, 503);
+  if (!secreto || !configId) return json({ error: "La conexión todavía no está activada." }, 503);
 
-  const sb = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const agencia = String(b.agencia ?? "");
   const { data: mias, error: eMias } = await uc.rpc("mv_wa_mis_agencias");
 
@@ -59,7 +60,7 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f-]{36}$/i.test(conexion)) return json({ error: "Solicitud inválida" }, 400);
     const { data: c, error } = await sb.rpc("mv_wa_activar", { p_conexion: conexion, p_agencia: agencia });
     if (error || !c?.token) return json({ error: "Ese número todavía no se puede activar." }, 409);
-    const r = await activarReceptor(c, { appSecret: secreto, url: `${url}/functions/v1/mv-webhook-agencias`, verifica, wabaPropia: WABA_ALABOL });
+    const r = await activarReceptor(c, { appSecret: secreto, url: `${url}/functions/v1/mv-webhook-agencias`, wabaPropia: WABA_ALABOL });
     const sinHistorial = c.pedir_historial && (!r.suscrito || r.historial === "fallo");
     if (!r.suscrito || sinHistorial) await sb.rpc("mv_wa_activar_fallo", { p_conexion: conexion, p_suscripcion: !r.suscrito, p_historial: sinHistorial });
     if (!r.suscrito) return json({ error: "El número quedó conectado, pero Meta no activó la medición. Presiona Reintentar." }, 502);

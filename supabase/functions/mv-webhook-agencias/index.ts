@@ -5,8 +5,8 @@ import { leer } from "./leer.ts";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const SECRETO = Deno.env.get("WA_ALABOL_APP_SECRET") ?? "";
-const VERIFICA = Deno.env.get("WA_AGENCIAS_VERIFY_TOKEN") ?? "";
 
+// La misma comprobación sirve para la firma de cada aviso y para el código de verificación, que mv-wa-conectar deriva del secreto.
 async function firmaValida(raw: string, h: string): Promise<boolean> {
   const hex = /^sha256=([0-9a-f]{64})$/.exec(h)?.[1];
   if (!SECRETO || !hex) return false;
@@ -17,7 +17,7 @@ async function firmaValida(raw: string, h: string): Promise<boolean> {
 Deno.serve(async (req) => {
   if (req.method === "GET") {
     const q = new URL(req.url).searchParams;
-    return VERIFICA && q.get("hub.mode") === "subscribe" && q.get("hub.verify_token") === VERIFICA
+    return q.get("hub.mode") === "subscribe" && await firmaValida("mv-webhook-agencias", "sha256=" + (q.get("hub.verify_token") ?? ""))
       ? new Response(q.get("hub.challenge") ?? "") : new Response("Forbidden", { status: 403 });
   }
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });

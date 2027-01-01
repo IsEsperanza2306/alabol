@@ -1,5 +1,5 @@
 -- Mensajes de los números de cada agencia, separados del número central 4303.
--- NO APLICADA. Va después de mv_wa_conexiones.sql. No toca mv_mensajes, mv_leads ni mv-webhook-meta.
+-- PENDIENTE de aplicar en producción. Va después de mv_wa_conexiones.sql. No toca mv_mensajes, mv_leads ni mv-webhook-meta.
 -- Se guarda quién, cuándo, en qué sentido y de qué tipo. NUNCA el texto, los archivos ni el nombre del contacto.
 begin;
 

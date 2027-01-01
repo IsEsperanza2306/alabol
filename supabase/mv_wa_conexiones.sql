@@ -1,5 +1,5 @@
 -- Conexión del WhatsApp de cada agencia (Embedded Signup de Meta).
--- NO APLICADA. No toca el número central, mv-webhook-meta ni el emisor de n8n.
+-- APLICADA el 31-dic-2026. No toca el número central, mv-webhook-meta ni el emisor de n8n.
 -- El token de cada agencia vive cifrado en Vault; ni el panel ni la página lo pueden leer.
 begin;
 

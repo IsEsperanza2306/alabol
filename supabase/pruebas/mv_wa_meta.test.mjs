@@ -29,9 +29,9 @@ test('identificador malicioso no llega a la dirección', async () => { const { u
 
 const act = async (resp, c = {}, a = {}) => { const ll = [];
   const f = async (u, o) => { ll.push([String(u), JSON.parse(o.body)]); const r = resp[ll.length - 1]; if (r === 'red') throw new Error('x'); return new Response(JSON.stringify(r === 200 ? { success: true } : { error: { code: 1 } }), { status: r }); };
-  return { r: await activarReceptor({ waba: W, phone: P, token: 'TOK', pedir_historial: true, ...c }, { appSecret: 's', url: 'https://x/functions/v1/mv-webhook-agencias', verifica: 'v', wabaPropia: A.wabaPropia, f, ...a }), ll }; };
+  return { r: await activarReceptor({ waba: W, phone: P, token: 'TOK', pedir_historial: true, ...c }, { appSecret: 's', url: 'https://x/functions/v1/mv-webhook-agencias', wabaPropia: A.wabaPropia, f, ...a }), ll }; };
 test('activa con dirección propia y luego pide el historial', async () => { const { r, ll } = await act([200, 200]);
-  assert.deepEqual(r, { suscrito: true, historial: 'pedido' }); assert.match(ll[0][0], /111111111\/subscribed_apps/); assert.match(ll[0][1].override_callback_uri, /mv-webhook-agencias$/); assert.deepEqual(ll[1][1], { messaging_product: 'whatsapp', sync_type: 'history' }); });
+  assert.deepEqual(r, { suscrito: true, historial: 'pedido' }); assert.match(ll[0][0], /111111111\/subscribed_apps/); assert.match(ll[0][1].override_callback_uri, /mv-webhook-agencias$/); assert.match(ll[0][1].verify_token, /^[0-9a-f]{64}$/); assert.deepEqual(ll[1][1], { messaging_product: 'whatsapp', sync_type: 'history' }); });
 test('sin permiso no pide historial', async () => { const { r, ll } = await act([200], { pedir_historial: false }); assert.equal(ll.length, 1); assert.equal(r.historial, 'no'); });
 test('nunca suscribe la cuenta central ni usa el receptor central', async () => {
   assert.equal((await act([], { waba: A.wabaPropia })).ll.length, 0); assert.equal((await act([], {}, { url: 'https://x/functions/v1/mv-webhook-meta' })).ll.length, 0); });

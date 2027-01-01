@@ -1,5 +1,5 @@
 -- Mensajes de los números de cada agencia, separados del número central 4303.
--- PENDIENTE de aplicar en producción. Va después de mv_wa_conexiones.sql. No toca mv_mensajes, mv_leads ni mv-webhook-meta.
+-- APLICADA el 31-dic-2026 (migración mv_wa_receptor_sin_borrados). Va después de mv_wa_conexiones.sql; los borrados van en mv_wa_borrados.sql. No toca mv_mensajes, mv_leads ni mv-webhook-meta.
 -- Se guarda quién, cuándo, en qué sentido y de qué tipo. NUNCA el texto, los archivos ni el nombre del contacto.
 begin;
 
@@ -17,7 +17,7 @@ create table if not exists public.mv_wa_autorizaciones (
 );
 create table if not exists public.mv_wa_agencia_mensajes (
   id bigint generated always as identity primary key,
-  conexion_id uuid not null references public.mv_wa_conexiones (id) on delete cascade,
+  conexion_id uuid not null references public.mv_wa_conexiones (id),
   message_id text not null, telefono text not null,
   direccion text not null check (direccion in ('entrante', 'saliente')),
   tipo text not null, enviado_at timestamptz not null, historial boolean not null default false,
@@ -108,17 +108,6 @@ language sql security definer set search_path = public, pg_temp as $$
   where id = p_conexion and conectada_at = p_conectada_at and estado = case when p_activa then 'desconectada' else 'conectada' end;
 $$;
 
--- Conservación: historial 90 días, mensajes nuevos 12 meses, números desconectados 30 días.
-create or replace function public.mv_wa_limpiar() returns int language plpgsql security definer set search_path = public, pg_temp as $$
-declare n int;
-begin
-  delete from mv_wa_agencia_mensajes g using mv_wa_conexiones c where c.id = g.conexion_id and (
-    (g.historial and c.conectada_at < now() - interval '90 days')
-    or (not g.historial and g.enviado_at < now() - interval '12 months')
-    or (c.estado = 'desconectada' and c.updated_at < now() - interval '30 days'));
-  get diagnostics n = row_count; return n;
-end $$;
-
 ---------- Para la gerencia de la agencia ----------
 -- Medición. "Sin contestar" = ningún mensaje de la agencia; "en espera" = el último mensaje fue del cliente (puede ser un "gracias").
 create or replace function public.mv_wa_resumen(p_agencia text, p_historial boolean default false, p_dias int default 30) returns jsonb
@@ -153,36 +142,15 @@ begin
         from (select * from conv where ultima = 'entrante' order by contestada, ultimo_at desc limit 20) p)));
 end $$;
 
--- Saca a una persona de la medición, borra lo suyo y no vuelve a guardarla.
-create or replace function public.mv_wa_excluir(p_agencia text, p_telefono text) returns void
-language plpgsql security definer set search_path = public, pg_temp as $$
-begin
-  if p_agencia not in (select mv_wa_mis_agencias()) then raise exception 'Sin permiso' using errcode = '42501'; end if;
-  if length(mv_wa_tel(p_telefono)) < 10 then raise exception 'Teléfono inválido'; end if;
-  insert into mv_wa_excluidos values (p_agencia, mv_wa_tel(p_telefono)) on conflict do nothing;
-  delete from mv_wa_agencia_mensajes g using mv_wa_conexiones c
-    where c.id = g.conexion_id and c.agencia = p_agencia and g.telefono = mv_wa_tel(p_telefono);
-end $$;
-
--- Retira el permiso del historial y borra lo recibido.
-create or replace function public.mv_wa_revocar_historial(p_agencia text) returns void
-language plpgsql security definer set search_path = public, pg_temp as $$
-begin
-  if p_agencia not in (select mv_wa_mis_agencias()) then raise exception 'Sin permiso' using errcode = '42501'; end if;
-  update mv_wa_autorizaciones set revocada_at = now() where agencia = p_agencia and historial and revocada_at is null;
-  update mv_wa_conexiones set historial = 'revocado', updated_at = now() where agencia = p_agencia and historial <> 'no_pedido';
-  delete from mv_wa_agencia_mensajes g using mv_wa_conexiones c where c.id = g.conexion_id and c.agencia = p_agencia and g.historial;
-end $$;
-
 revoke all on function public.mv_wa_tel(text), public.mv_wa_autorizar(text, boolean, text, text, text, uuid), public.mv_wa_activar(uuid, text),
   public.mv_wa_activar_fallo(uuid, boolean, boolean), public.mv_wa_recibir(text, text, jsonb, boolean),
   public.mv_wa_por_revisar(text[]), public.mv_wa_revisada(uuid, timestamptz, boolean),
-  public.mv_wa_historial_avance(text, text, int, boolean), public.mv_wa_limpiar() from public, anon, authenticated;
+  public.mv_wa_historial_avance(text, text, int, boolean) from public, anon, authenticated;
 grant execute on function public.mv_wa_autorizar(text, boolean, text, text, text, uuid), public.mv_wa_activar(uuid, text),
   public.mv_wa_activar_fallo(uuid, boolean, boolean), public.mv_wa_recibir(text, text, jsonb, boolean),
   public.mv_wa_por_revisar(text[]), public.mv_wa_revisada(uuid, timestamptz, boolean),
-  public.mv_wa_historial_avance(text, text, int, boolean), public.mv_wa_limpiar() to service_role;
-revoke all on function public.mv_wa_resumen(text, boolean, int), public.mv_wa_excluir(text, text), public.mv_wa_revocar_historial(text) from public, anon;
-grant execute on function public.mv_wa_resumen(text, boolean, int), public.mv_wa_excluir(text, text), public.mv_wa_revocar_historial(text) to authenticated;
+  public.mv_wa_historial_avance(text, text, int, boolean) to service_role;
+revoke all on function public.mv_wa_resumen(text, boolean, int) from public, anon;
+grant execute on function public.mv_wa_resumen(text, boolean, int) to authenticated;
 
 commit;

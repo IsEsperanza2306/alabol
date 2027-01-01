@@ -40,6 +40,7 @@ set role anon; do $$ begin perform mv_wa_estado(); raise exception 'FALLO'; exce
 reset role;
 \ir ../mv_wa_receptor.sql
 \ir ../mv_wa_receptor.sql
+\ir ../mv_wa_borrados.sql
 set role service_role;
 do $$ declare v uuid; j jsonb; begin
   v := mv_wa_guardar('B','71111','72222',null,'+52 1 55 1111 2222','B',true,'tokB',null,null);

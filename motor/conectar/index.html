@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Conectar WhatsApp · Alabol</title>
+<link rel="icon" href="../../logo-circular.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06130f;--card:#0d2921;--ink:#f3f6f2;--mut:#a8c5b8;--gold:#d4af37;--on:#0a1f1a;--line:rgba(212,175,55,.22);--ok:#4fd39a;--bad:#ff8574}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Poppins",system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:28px 16px 56px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:24px}header img{width:44px;height:44px;border-radius:50%}
+header a{margin-left:auto}a{color:var(--gold)}
+h1{font-size:26px;line-height:1.25;margin:0 0 8px;font-weight:600}h2{font-size:17px;margin:0 0 10px;font-weight:600}
+p{margin:0 0 14px}.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px}
+label{display:block;font-weight:500;margin-bottom:14px}
+select,input[type=text]{display:block;width:100%;margin-top:6px;padding:12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.acepto{display:flex;gap:10px;align-items:flex-start;font-weight:400}.acepto input{width:22px;height:22px;flex:none;accent-color:var(--gold)}
+details{margin-bottom:16px}summary{cursor:pointer;color:var(--gold);font-weight:500;padding:6px 0}details ul{margin-top:8px;font-size:14px;color:var(--mut)}
+button.chico{width:auto;min-height:44px;padding:8px 14px;font-size:14px;background:none;color:var(--gold);border:1px solid var(--line)}
+.cifras{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}.cifras b{display:block;font-size:24px}.cifras span{font-size:13px;color:var(--mut)}
+h3{font-size:15px;margin:18px 0 10px}
+button{width:100%;min-height:50px;padding:12px 18px;font:600 16px "Poppins",system-ui,sans-serif;color:var(--on);background:var(--gold);border:0;border-radius:12px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#msg{margin-top:14px;padding:12px 14px;border-radius:10px;border:1px solid var(--line)}#msg.ok{border-color:var(--ok)}#msg.bad{border-color:var(--bad)}
+.num{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}.num:first-of-type{border-top:0}
+.e-conectada{color:var(--ok)}.e-falta_registro,.e-vencida,.e-desconectada{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="../../logo-circular.png" alt=""><b>Alabol</b><a href="../admin/">Volver al portal</a></header>
+  <h1>Conecta el WhatsApp de tu agencia</h1>
+  <p class="mut">Tu agencia conserva su número y su cuenta. Los asesores siguen usando WhatsApp Business en su teléfono.</p>
+
+  <section class="card" id="cargando" aria-live="polite">Cargando…</section>
+  <section class="card" id="aviso" hidden></section>
+
+  <div id="listo" hidden>
+    <section class="card">
+      <h2>Antes de empezar</h2>
+      <ul>
+        <li>Usa un número de trabajo que ya esté en la app <b>WhatsApp Business</b>. No conectes un número personal.</li>
+        <li>Ten ese teléfono a la mano y con la app actualizada.</li>
+        <li>Entra con el Facebook de quien administra el negocio.</li>
+        <li>Después de conectar, abre WhatsApp Business en el teléfono al menos una vez cada 13 días.</li>
+        <li>Las listas de difusión quedan solo para consulta y los grupos no se incluyen.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <label>Agencia<select id="ag"></select></label>
+      <label>Tu nombre completo<input type="text" id="nombre" autocomplete="name" maxlength="120"></label>
+      <label>Tu cargo<input type="text" id="cargo" autocomplete="organization-title" maxlength="80"></label>
+      <details>
+        <summary>Qué hace Alabol con estos mensajes</summary>
+        <ul>
+          <li>Tu agencia es la responsable de los datos de sus clientes. Alabol los trata por encargo de tu agencia y solo para medir y dar seguimiento a la atención.</li>
+          <li>Guardamos el teléfono, la fecha, la hora, quién escribió y el tipo de mensaje. <b>No guardamos el texto, las fotos ni los audios.</b></li>
+          <li>Solo lo ven la gerencia de tu agencia y el equipo autorizado de Alabol. No se comparte con otras agencias.</li>
+          <li>El historial se borra a los 90 días y los mensajes nuevos a los 12 meses. Puedes excluir a una persona o retirar el permiso del historial cuando quieras.</li>
+          <li>El aviso de privacidad de tu agencia debe mencionar este uso.</li>
+        </ul>
+      </details>
+      <label class="acepto"><input type="checkbox" id="acepto"><span>Tengo autoridad para conectar este número de trabajo, quien lo usa lo sabe y acepta, y el aviso de privacidad de la agencia cubre este uso. Leí el <a href="../../aviso-privacidad.html" target="_blank" rel="noopener">aviso de Alabol</a>.</span></label>
+      <label class="acepto"><input type="checkbox" id="historial"><span><b>Opcional:</b> autorizo analizar las conversaciones de los últimos 180 días para saber cuántos clientes quedaron sin respuesta. Meta también te preguntará si quieres compartirlas.</span></label>
+      <button id="btn" type="button" disabled>Conectar WhatsApp</button>
+      <div id="msg" role="status" hidden></div>
+    </section>
+  </div>
+  <section class="card" id="numeros" hidden><h2>Números conectados</h2><div id="lista"></div></section>
+  <section class="card" id="atencion" hidden><h2>Cómo va la atención</h2><div id="medidas"></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="conectar.js?v=3"></script>
+</body>
+</html>
